@@ -1,0 +1,582 @@
+// Package nodewire implements authenticated node control calls for the host's
+// attempt executor. The host persists the request before issuing these calls.
+package nodewire
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/libp2p/go-libp2p/core/host"
+	"github.com/libp2p/go-libp2p/core/network"
+	"github.com/libp2p/go-libp2p/core/peer"
+	"github.com/libp2p/go-libp2p/core/peerstore"
+	libprotocol "github.com/libp2p/go-libp2p/core/protocol"
+	"github.com/moatsign/moatsign-mpc-sdk/p2p"
+	ma "github.com/multiformats/go-multiaddr"
+)
+
+var routeTraceMu sync.Mutex
+
+// RouteTraceEnv is the path env var for JSONL actual-remote evidence.
+const RouteTraceEnv = "MOATSIGN_ROUTE_TRACE"
+
+func appendRouteTrace(proto libprotocol.ID, dialAddr, actualRemote string) {
+	path := strings.TrimSpace(os.Getenv(RouteTraceEnv))
+	if path == "" {
+		return
+	}
+	row, err := json.Marshal(map[string]string{
+		"ts":           time.Now().UTC().Format(time.RFC3339Nano),
+		"protocol":     string(proto),
+		"dialAddr":     dialAddr,
+		"actualRemote": actualRemote,
+	})
+	if err != nil {
+		return
+	}
+	routeTraceMu.Lock()
+	defer routeTraceMu.Unlock()
+	f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+	if err != nil {
+		return
+	}
+	_, _ = f.Write(append(row, '\n'))
+	_ = f.Close()
+}
+
+// ErrUnresolved means no signer returned a durable succeeded result yet.
+// Cancel, timeout, or a subset of dial failures must not be treated as
+// confirmed absence of a signature — the host should reconcile.
+var ErrUnresolved = errors.New("nodewire: attempt unresolved")
+
+const ControlProtocol libprotocol.ID = "/moatsign/attempt/1"
+const RoundProtocol libprotocol.ID = "/moatsign/round/1"
+
+type Request struct {
+	Action, Tenant, Environment, Wallet, Operation, Attempt, Kind, Path string
+	Epoch                                                               uint64
+	Threshold                                                           int
+	Members, Signers                                                    []string
+	ChainCode, Digest                                                   []byte
+	// DescriptionDigest binds the host activate decision to the pending share
+	// description (design §6.4). Required on DKG activate; echoed on DKG query
+	// save-confirm responses.
+	DescriptionDigest            []byte
+	Routes                       map[string]string
+	Algorithm, ExpectedPublicKey string
+}
+type Response struct {
+	State, PublicKey, Signature, Error string
+	// DescriptionDigest is the node's pending-share digest on a DKG save confirm.
+	DescriptionDigest []byte `json:",omitempty"`
+	// MemberID is the node name echoing this response. The collector matches it
+	// to the member it dialed.
+	MemberID string `json:",omitempty"`
+}
+
+// PartyConfirm is one member's DKG save confirmation.
+// MemberID is the frozen member name. PeerID is taken from that member's route
+// when the route is a multiaddr that contains a peer id.
+type PartyConfirm struct {
+	MemberID          string
+	PeerID            string
+	PublicKey         string
+	DescriptionDigest []byte
+}
+
+// DKGSaveSet is the all-n save-confirm result. Confirms has one entry per frozen member.
+type DKGSaveSet struct {
+	PublicKey         string
+	DescriptionDigest []byte
+	Confirms          []PartyConfirm
+}
+
+// ActivateReceipt is one member's activate acknowledgement.
+type ActivateReceipt struct {
+	MemberID          string
+	PeerID            string
+	PublicKey         string
+	DescriptionDigest []byte
+}
+
+// ErrDKGRoster is a deterministic rejection of the DKG member roster.
+// A mismatched or duplicate set must not start or continue the attempt.
+var ErrDKGRoster = errors.New("dkg roster")
+
+// callFn is the control Call used by Coordinate. Tests and examples replace it
+// via SetControlCall.
+var callFn = Call
+
+// SetControlCall replaces the control call used by Collect and Activate.
+// The restore function puts the previous call back. Drivers and examples use
+// this to replay a decision without a live cluster; production uses Call.
+func SetControlCall(fn func(context.Context, host.Host, string, Request) (Response, error)) (restore func()) {
+	prev := callFn
+	if fn == nil {
+		callFn = Call
+	} else {
+		callFn = fn
+	}
+	return func() { callFn = prev }
+}
+
+func Exchange(ctx context.Context, h host.Host, addr string, proto libprotocol.ID, in, out any) (string, error) {
+	m, err := ma.NewMultiaddr(addr)
+	if err != nil {
+		return "", err
+	}
+	info, err := peer.AddrInfoFromP2pAddr(m)
+	if err != nil {
+		return "", err
+	}
+	relay := strings.Contains(addr, "/p2p-circuit")
+	if relay {
+		ctx = network.WithAllowLimitedConn(ctx, "MPC relay")
+		// Pin circuit dial addrs. Prefer an existing relayed conn for the stream
+		// so swarm's "prefer unlimited/direct" ranker cannot bypass the route.
+		h.Peerstore().AddAddrs(info.ID, info.Addrs, peerstore.TempAddrTTL)
+	}
+	var last error
+	for attempt := 0; attempt < 5; attempt++ {
+		if attempt > 0 {
+			select {
+			case <-ctx.Done():
+				return "", ctx.Err()
+			case <-time.After(time.Duration(attempt*50) * time.Millisecond):
+			}
+		}
+		if relay && !hasCircuitConn(h, info.ID) {
+			// Connect is a no-op when any conn exists; drop non-circuit so the
+			// next Connect dials /p2p-circuit. forceRelay peers should
+			// circuitize outbound routes so this path stays rare.
+			_ = h.Network().ClosePeer(info.ID)
+			h.Peerstore().ClearAddrs(info.ID)
+			h.Peerstore().AddAddrs(info.ID, info.Addrs, peerstore.TempAddrTTL)
+		}
+		if err = h.Connect(ctx, *info); err != nil {
+			last = err
+			continue
+		}
+		stream, err := h.NewStream(ctx, info.ID, proto)
+		if err != nil {
+			last = err
+			continue
+		}
+		actual := stream.Conn().RemoteMultiaddr().String()
+		if relay && !strings.Contains(actual, "/p2p-circuit") {
+			stream.Reset()
+			last = fmt.Errorf("relay route required")
+			continue
+		}
+		deadline := time.Now().Add(10 * time.Minute)
+		if d, ok := ctx.Deadline(); ok && d.Before(deadline) {
+			deadline = d
+		}
+		stream.SetDeadline(deadline)
+		stop := context.AfterFunc(ctx, func() { stream.Reset() })
+		err = p2p.SendFrame(stream, in)
+		if err == nil {
+			err = p2p.RecvFrame(stream, out)
+		}
+		stop()
+		_ = stream.Close()
+		if err == nil {
+			appendRouteTrace(proto, addr, actual)
+			return actual, nil
+		}
+		last = err
+	}
+	if last == nil {
+		last = fmt.Errorf("exchange failed")
+	}
+	return "", last
+}
+
+func hasCircuitConn(h host.Host, id peer.ID) bool {
+	for _, c := range h.Network().ConnsToPeer(id) {
+		if strings.Contains(c.RemoteMultiaddr().String(), "/p2p-circuit") {
+			return true
+		}
+	}
+	return false
+}
+
+func Call(ctx context.Context, h host.Host, addr string, req Request) (Response, error) {
+	var r Response
+	_, err := Exchange(ctx, h, addr, ControlProtocol, req, &r)
+	if err == nil && r.Error != "" {
+		err = fmt.Errorf("node: %s", r.Error)
+	}
+	return r, err
+}
+
+// ProbeDial checks whether addr is currently reachable (Connect only). Used by
+// hosts that keep Routes configured for stopped peers and select Signers by
+// reachability instead of deleting multiaddrs.
+func ProbeDial(ctx context.Context, h host.Host, addr string) error {
+	m, err := ma.NewMultiaddr(addr)
+	if err != nil {
+		return err
+	}
+	info, err := peer.AddrInfoFromP2pAddr(m)
+	if err != nil {
+		return err
+	}
+	if strings.Contains(addr, "/p2p-circuit") {
+		ctx = network.WithAllowLimitedConn(ctx, "MPC relay probe")
+	}
+	return h.Connect(ctx, *info)
+}
+
+func Coordinate(ctx context.Context, h host.Host, req Request) (Response, error) {
+	if len(req.Signers) == 0 {
+		return Response{}, fmt.Errorf("no participants")
+	}
+	if strings.EqualFold(strings.TrimSpace(req.Kind), "dkg") {
+		// Convenience path: collect all-n save confirms, then activate all-n.
+		// Authority hosts that must persist the activate decision BEFORE notify
+		// should call CollectDKG then ActivateDKG separately (design §6.4).
+		result, err := CollectDKG(ctx, h, req)
+		if err != nil {
+			return Response{}, err
+		}
+		req.ExpectedPublicKey = result.PublicKey
+		req.DescriptionDigest = append([]byte(nil), result.DescriptionDigest...)
+		if err := ActivateDKG(ctx, h, req); err != nil {
+			return Response{}, err
+		}
+		return result, nil
+	}
+	return coordinateSign(ctx, h, req)
+}
+
+// ValidateDKGRoster requires participants to be exactly the frozen member set.
+// Duplicate names, a missing member, or an extra member are explicit failures
+// and must not start the protocol.
+func ValidateDKGRoster(frozen, participants []string) error {
+	if err := rejectDuplicateMembers("frozen member", frozen); err != nil {
+		return err
+	}
+	if err := rejectDuplicateMembers("participant", participants); err != nil {
+		return err
+	}
+	if len(frozen) == 0 {
+		return fmt.Errorf("%w: frozen member set empty", ErrDKGRoster)
+	}
+	if len(participants) == 0 {
+		return fmt.Errorf("%w: participant set empty", ErrDKGRoster)
+	}
+	missing, extra := rosterDiff(frozen, participants)
+	if len(missing) > 0 || len(extra) > 0 {
+		return fmt.Errorf("%w: participant set does not match frozen member set missing=%s extra=%s", ErrDKGRoster, strings.Join(missing, ","), strings.Join(extra, ","))
+	}
+	return nil
+}
+
+func rejectDuplicateMembers(kind string, names []string) error {
+	seen := map[string]int{}
+	var dups []string
+	for _, n := range names {
+		n = strings.TrimSpace(n)
+		if n == "" {
+			return fmt.Errorf("%w: empty %s id", ErrDKGRoster, kind)
+		}
+		seen[n]++
+		if seen[n] == 2 {
+			dups = append(dups, n)
+		}
+	}
+	if len(dups) == 0 {
+		return nil
+	}
+	sort.Strings(dups)
+	return fmt.Errorf("%w: duplicate %s %s", ErrDKGRoster, kind, strings.Join(dups, ","))
+}
+
+func rosterDiff(frozen, participants []string) (missing, extra []string) {
+	have := map[string]struct{}{}
+	for _, n := range participants {
+		have[strings.TrimSpace(n)] = struct{}{}
+	}
+	want := map[string]struct{}{}
+	for _, n := range frozen {
+		n = strings.TrimSpace(n)
+		want[n] = struct{}{}
+		if _, ok := have[n]; !ok {
+			missing = append(missing, n)
+		}
+	}
+	for _, n := range participants {
+		n = strings.TrimSpace(n)
+		if _, ok := want[n]; !ok {
+			extra = append(extra, n)
+		}
+	}
+	sort.Strings(missing)
+	sort.Strings(extra)
+	return missing, extra
+}
+
+// peerIDFromRoute returns the peer id embedded in a multiaddr route.
+// A non-multiaddr route (in-process name) yields an empty id and no error.
+func peerIDFromRoute(addr string) (string, error) {
+	addr = strings.TrimSpace(addr)
+	if addr == "" || !strings.Contains(addr, "/p2p/") {
+		return "", nil
+	}
+	m, err := ma.NewMultiaddr(addr)
+	if err != nil {
+		return "", fmt.Errorf("%w: route %q: %v", ErrDKGRoster, addr, err)
+	}
+	info, err := peer.AddrInfoFromP2pAddr(m)
+	if err != nil || info.ID == "" {
+		return "", fmt.Errorf("%w: route %q has no peer id", ErrDKGRoster, addr)
+	}
+	return info.ID.String(), nil
+}
+
+// CollectDKG runs prepare→start→query until every frozen member returns a
+// matching DKG save confirm. It does not activate shares — the host must
+// persist the activate decision first. The canonical Response is the shared
+// public key and description digest; per-member rows are on CollectDKGParties.
+func CollectDKG(ctx context.Context, h host.Host, req Request) (Response, error) {
+	set, err := CollectDKGParties(ctx, h, req)
+	if err != nil {
+		return Response{}, err
+	}
+	return Response{
+		State:             "succeeded",
+		PublicKey:         set.PublicKey,
+		DescriptionDigest: append([]byte(nil), set.DescriptionDigest...),
+	}, nil
+}
+
+// CollectDKGParties is CollectDKG with one save confirm per frozen member.
+// MemberID matches the dialed member. PeerID is set when that member's route
+// carries a peer id. A participant set that is not the frozen member set is
+// rejected before any control call.
+func CollectDKGParties(ctx context.Context, h host.Host, req Request) (DKGSaveSet, error) {
+	if err := ValidateDKGRoster(req.Members, req.Signers); err != nil {
+		return DKGSaveSet{}, err
+	}
+	req.Kind = "dkg"
+	results := make([]Response, len(req.Signers))
+	var lastBatchErr error
+	for _, action := range []string{"prepare", "start", "query"} {
+		if err := batchCall(ctx, h, &req, results, action); err != nil {
+			lastBatchErr = err
+		}
+		set, ready, err := assembleSaveSet(req, results)
+		if err != nil {
+			return DKGSaveSet{}, err
+		}
+		if ready {
+			return set, nil
+		}
+	}
+	missing := missingSaveMembers(req.Signers, results)
+	if lastBatchErr != nil {
+		return DKGSaveSet{}, fmt.Errorf("%w: dkg save confirm missing for %s: %v", ErrUnresolved, strings.Join(missing, ","), lastBatchErr)
+	}
+	return DKGSaveSet{}, fmt.Errorf("%w: dkg save confirm missing for %s", ErrUnresolved, strings.Join(missing, ","))
+}
+
+// ActivateDKG notifies every signer to activate the pending share bound to
+// req.DescriptionDigest. All n must succeed; partial success is unresolved.
+func ActivateDKG(ctx context.Context, h host.Host, req Request) error {
+	_, err := ActivateDKGReceipts(ctx, h, req)
+	return err
+}
+
+// ActivateDKGReceipts returns one receipt per member that actually activated.
+// A partial set is returned together with an error so the host can record the
+// receipts it has and still refuse to publish. Roster mismatches are rejected
+// before any activate call.
+func ActivateDKGReceipts(ctx context.Context, h host.Host, req Request) ([]ActivateReceipt, error) {
+	if err := ValidateDKGRoster(req.Members, req.Signers); err != nil {
+		return nil, err
+	}
+	if len(req.DescriptionDigest) == 0 {
+		return nil, fmt.Errorf("activate requires DescriptionDigest")
+	}
+	if strings.TrimSpace(req.ExpectedPublicKey) == "" {
+		return nil, fmt.Errorf("activate requires ExpectedPublicKey")
+	}
+	req.Kind = "dkg"
+	results := make([]Response, len(req.Signers))
+	callErr := batchCall(ctx, h, &req, results, "activate")
+	receipts := make([]ActivateReceipt, 0, len(req.Signers))
+	var missing []string
+	seenPeer := map[string]string{}
+	for i, name := range req.Signers {
+		r := results[i]
+		if r.MemberID != "" && r.MemberID != name {
+			return receipts, fmt.Errorf("activate member id mismatch: dialed %s echoed %s", name, r.MemberID)
+		}
+		peerID, err := peerIDFromRoute(req.Routes[name])
+		if err != nil {
+			return receipts, err
+		}
+		ok := r.State == "succeeded" && r.Error == ""
+		if ok && len(r.DescriptionDigest) > 0 && !bytes.Equal(r.DescriptionDigest, req.DescriptionDigest) {
+			ok = false
+		}
+		if ok && r.PublicKey != "" && r.PublicKey != req.ExpectedPublicKey {
+			return receipts, fmt.Errorf("activate public key mismatch from %s", name)
+		}
+		if !ok {
+			missing = append(missing, name)
+			continue
+		}
+		if peerID != "" {
+			if prev, exists := seenPeer[peerID]; exists {
+				return receipts, fmt.Errorf("%w: duplicate peer id %s for %s and %s", ErrDKGRoster, peerID, prev, name)
+			}
+			seenPeer[peerID] = name
+		}
+		receipts = append(receipts, ActivateReceipt{
+			MemberID:          name,
+			PeerID:            peerID,
+			PublicKey:         req.ExpectedPublicKey,
+			DescriptionDigest: append([]byte(nil), req.DescriptionDigest...),
+		})
+	}
+	if len(missing) > 0 || callErr != nil {
+		return receipts, fmt.Errorf("%w: activate incomplete missing=%s: %v", ErrUnresolved, strings.Join(missing, ","), callErr)
+	}
+	return receipts, nil
+}
+
+func coordinateSign(ctx context.Context, h host.Host, req Request) (Response, error) {
+	results := make([]Response, len(req.Signers))
+	var lastBatchErr error
+	for _, action := range []string{"prepare", "start", "query"} {
+		if err := batchCall(ctx, h, &req, results, action); err != nil {
+			lastBatchErr = err
+		}
+		result, err := pickSignSucceeded(results)
+		if err != nil {
+			return Response{}, err
+		}
+		if result.State == "succeeded" {
+			return result, nil
+		}
+	}
+	if lastBatchErr != nil {
+		return Response{}, fmt.Errorf("%w: %v", ErrUnresolved, lastBatchErr)
+	}
+	return Response{}, ErrUnresolved
+}
+
+func batchCall(ctx context.Context, h host.Host, req *Request, results []Response, action string) error {
+	req.Action = action
+	errs := make([]error, len(results))
+	var wg sync.WaitGroup
+	for i, name := range req.Signers {
+		wg.Add(1)
+		go func(i int, name string) {
+			defer wg.Done()
+			results[i], errs[i] = callFn(ctx, h, req.Routes[name], *req)
+		}(i, name)
+	}
+	wg.Wait()
+	var first error
+	for _, e := range errs {
+		if e != nil && first == nil {
+			first = e
+		}
+	}
+	return first
+}
+
+// assembleSaveSet builds one confirm per signer. A digest or member-id conflict
+// among completed responses is a hard error even if another member is not ready.
+// ready is false when every completed confirm agrees but the set is not yet full.
+func assembleSaveSet(req Request, results []Response) (DKGSaveSet, bool, error) {
+	if len(req.Signers) != len(results) {
+		return DKGSaveSet{}, false, fmt.Errorf("dkg confirm roster mismatch")
+	}
+	confirms := make([]PartyConfirm, 0, len(req.Signers))
+	seenPeer := map[string]string{}
+	incomplete := false
+	var canon PartyConfirm
+	for i, name := range req.Signers {
+		r := results[i]
+		if r.MemberID != "" && r.MemberID != name {
+			return DKGSaveSet{}, false, fmt.Errorf("dkg save confirm member id mismatch: dialed %s echoed %s", name, r.MemberID)
+		}
+		if r.State != "succeeded" || r.PublicKey == "" || len(r.DescriptionDigest) == 0 {
+			incomplete = true
+			continue
+		}
+		peerID, err := peerIDFromRoute(req.Routes[name])
+		if err != nil {
+			return DKGSaveSet{}, false, err
+		}
+		if peerID != "" {
+			if prev, ok := seenPeer[peerID]; ok {
+				return DKGSaveSet{}, false, fmt.Errorf("%w: duplicate peer id %s for %s and %s", ErrDKGRoster, peerID, prev, name)
+			}
+			seenPeer[peerID] = name
+		}
+		c := PartyConfirm{
+			MemberID:          name,
+			PeerID:            peerID,
+			PublicKey:         r.PublicKey,
+			DescriptionDigest: append([]byte(nil), r.DescriptionDigest...),
+		}
+		if canon.MemberID == "" {
+			canon = c
+		} else if c.PublicKey != canon.PublicKey {
+			return DKGSaveSet{}, false, fmt.Errorf("inconsistent dkg public key from %s", name)
+		} else if !bytes.Equal(c.DescriptionDigest, canon.DescriptionDigest) {
+			return DKGSaveSet{}, false, fmt.Errorf("inconsistent dkg description digest from %s", name)
+		}
+		confirms = append(confirms, c)
+	}
+	if incomplete {
+		return DKGSaveSet{}, false, nil
+	}
+	return DKGSaveSet{
+		PublicKey:         canon.PublicKey,
+		DescriptionDigest: append([]byte(nil), canon.DescriptionDigest...),
+		Confirms:          confirms,
+	}, true, nil
+}
+
+func missingSaveMembers(signers []string, results []Response) []string {
+	var missing []string
+	for i, name := range signers {
+		if i >= len(results) {
+			missing = append(missing, name)
+			continue
+		}
+		r := results[i]
+		if r.State != "succeeded" || r.PublicKey == "" || len(r.DescriptionDigest) == 0 {
+			missing = append(missing, name)
+		}
+	}
+	return missing
+}
+
+func pickSignSucceeded(results []Response) (Response, error) {
+	var result Response
+	for _, r := range results {
+		if r.State != "succeeded" || r.Signature == "" {
+			continue
+		}
+		if result.State != "" && r.Signature != result.Signature {
+			return Response{}, fmt.Errorf("inconsistent public result")
+		}
+		result = r
+	}
+	return result, nil
+}
