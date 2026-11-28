@@ -1,0 +1,27 @@
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Local toolchains and workspace overlays
+.tools/
+go.work
+go.work.sum
+
+# Build / test products
+/bin/
+*.exe
+*.test
+*.out
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Caches
+__pycache__/
+*.py[cod]
