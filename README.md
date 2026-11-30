@@ -1,0 +1,228 @@
+# MoatSign MPC SDK
+
+Go module: `github.com/moatsign/moatsign-mpc-sdk`
+
+Client SDK and shared chain adapters for **MoatSign threshold MPC**: open a tenant-bound client, drive wallet DKG and signing through an application-supplied **Host**, derive deposit addresses offline where the address model allows, and freeze/verify multi-chain transfer plans for threshold signature.
+
+This repository is the **signing kernel and plan layer**. It is not a drop-in HTTP replacement for `signer-basic`, and it does not open mainnet custody by itself.
+
+---
+
+## What this SDK does
+
+| Role | Responsibility |
+| --- | --- |
+| **Client (`mpcsdk`)** | `Open` → `CreateWallet` / `GetPublic` / `SubmitSign` / `Wait` / `SignPlan` / optional Inspect & SigningPolicy |
+| **Chain adapters** | Per-family address encoding, frozen plans, Prepare / Assemble / VerifySigned, occupancy keys |
+| **`chainplan`** | Profile registry binding wallets to adapters (EVM, UTXO, TRON, Cosmos-family, FROST chains, Cardano, …) |
+| **`transferfacts`** | Accept-time transfer facts for policy (amount, memo/tag, token, …) — no shares |
+| **`protocol` / `p2p` / `nodewire`** | Shared control framing and coordination helpers used by MPC nodes and Hosts |
+
+**What it does *not* do (by design):**
+
+- Platform HTTP (`/sign`, HMAC, admin console) — separate product / future enterprise façade
+- Production Host persistence and credential model — **you** implement `mpcsdk.Host` (see `examples/mincaller`, or the reference Host in the sibling node repo)
+- Broadcasting as a product guarantee — default path is **assemble / verify**; any broadcast evidence is opt-in and labeled (e.g. Cardano local-sim)
+- Claiming “mainnet custody ready” from matrix green alone
+
+---
+
+## Requirements
+
+- **Go `1.26.10`** (see `.tool-versions`)
+- An authenticated **`mpcsdk.Host`** for DKG / sign orchestration (without Host, those APIs return `ErrInvalidRequest`)
+
+---
+
+## Install
+
+```bash
+go get github.com/moatsign/moatsign-mpc-sdk@latest
+```
+
+Local workspace with the node repo (`07_moatsign-mpc`):
+
+```bash
+cd /path/to/07_moatsign-mpc
+go work init . ./signer-sim ../08_moatsign-mpc-sdk   # or: go work use ...
+```
+
+Standalone checks:
+
+```bash
+cd /path/to/08_moatsign-mpc-sdk
+GOWORK=off go test ./...
+```
+
+---
+
+## Quick start
+
+```go
+package main
+
+import (
+	"context"
+
+	mpcsdk "github.com/moatsign/moatsign-mpc-sdk"
+)
+
+func main() {
+	client, err := mpcsdk.Open(mpcsdk.Config{
+		TenantID:    "demo",  // required
+		Environment: "local", // default local
+		Host:        host,    // your mpcsdk.Host implementation
+	})
+	if err != nil {
+		panic(err)
+	}
+	defer client.Close()
+
+	ctx := context.Background()
+
+	// Offline deposit address (secp HD example — BTC regtest)
+	derived, err := client.DerivePublic(ctx, mpcsdk.DerivePublicRequest{
+		ParentKeyRef: "wallet/hd-root",
+		ParentPub:    parentPub, // 33- or 65-byte SEC1
+		ChainCode:    chainCode, // 32 bytes
+		Path:         "0/0",
+		Profile:      "btc",
+		Network:      "regtest",
+	})
+	_ = derived
+
+	// Threshold wallet + sign (requires Host + node cluster)
+	wallet, err := client.CreateWallet(ctx, mpcsdk.CreateWalletRequest{ /* ... */ })
+	_ = wallet
+
+	handle, err := client.SubmitSign(ctx, mpcsdk.SubmitSignRequest{
+		OperationID: "op-1",
+		KeyRef:      wallet.KeyRef,
+		Plan:        planJSON, // frozen plan bytes for the target chain
+	})
+	_ = handle
+}
+```
+
+Examples catalog (capability → demo): [`examples/README.md`](examples/README.md).  
+Minimal external Host sample: [`examples/mincaller`](examples/mincaller).  
+Offline derive smoke: [`examples/derivecheck`](examples/derivecheck).
+
+---
+
+## Features
+
+### Client API
+
+| API | Needs Host | Notes |
+| --- | --- | --- |
+| `Open` / `Close` | — | Tenant binding |
+| `DerivePublic` | No (when parent material supplied) | Secp non-hardened CKD; SLIP-0010 for five Ed25519 chains; Cardano Icarus soft derive |
+| `CreateWallet` / `GetPublic` | Yes | DKG / published keys via Host + nodewire |
+| `SubmitSign` / `Wait` / `GetOperation` / `SignPlan` | Yes | Accept → durable result; query must not re-enter the engine |
+| `InspectWallet` / `InspectRefs` | Optional `HostInspector` | Historical inspect; `fresh` may be `inspect_unavailable` until wired |
+| `SetSigningPolicy` / `GetSigningPolicy` | Optional `HostPolicy` | Versioned allow-lists / amount / memo; `policy_denied` |
+
+### Address models (offline `DerivePublic`)
+
+| Model | Chains (profiles) | Behavior |
+| --- | --- | --- |
+| **BIP32 non-hardened (secp)** | EVM, BTC, LTC, TRON, XRP, Cosmos, … | Path CKD from parent pub + chain code |
+| **SLIP-0010 hardened** | Solana, Sui, Aptos, Movement, Near | Path deposit addresses + FROST signing family |
+| **Cardano Icarus** | Cardano | Account XPub → CIP-1852 role 0/1 Enterprise; MPC sign via AdditiveShift |
+| **shared_memo** | TON, Stellar, Algorand (and secp memo chains at product layer) | `ErrNotDerivable` for path HD — shared receive + memo/tag |
+
+### Chain plans (selection)
+
+Frozen plans support Prepare → threshold sign → Assemble / VerifySigned. Highlights:
+
+| Family | Native / common | Extensions |
+| --- | --- | --- |
+| **EVM** | EIP-1559 / legacy | `erc20_transfer` (and Hub-named ERC-20 variants via adapters) |
+| **TRON** | `transfer` | `trc20_transfer`; `energy_delegation` (Stake 2.0 ENERGY delegate) |
+| **Solana** | SOL transfer | `spl_transfer`; `spl_withdrawal` / `ata_create` / `ata_close` |
+| **TON** | native | `JETTON` (`ton_jetton_transfer_v1`) |
+| **Near** | native | `NEP-141` `ft_transfer` |
+| **UTXO / other** | BTC P2WPKH, LTC, DASH, BCH, DOGE, Kaspa, CKB, Filecoin, Conflux Core, Celestia, … | See `chainplan` registry |
+| **Cardano** | `cardano_tx_v1` | Icarus MPC witness; occupancy by outpoint |
+
+`chainplan` default registry families include:  
+`evm`, `btc`, `ltc`, `dash`, `bch`, `doge`, `kaspa`, `ckb`, `tron`, `xrp`, `cosmos`, `filecoin`, `conflux_core`, `celestia`, `solana`, `stellar`, `ton`, `algorand`, `sui`, `aptos`, `movement`, `near`, `cardano`.
+
+### Policy facts
+
+Package [`transferfacts`](transferfacts): parse frozen plan JSON into stable `TransferFacts` (amount, token, memo/tag, …) for Accept-time `SigningPolicy`. Minimal closed set covers EVM, Solana SPL (+ withdrawal), TRON transfers, XRPL tags; further families are expanded incrementally.
+
+---
+
+## Repository layout
+
+```text
+.
+├── doc.go / types.go / wallet.go / sign.go / inspect_policy.go   # root client
+├── chainplan/          # adapter registry + occupancy helpers
+├── transferfacts/      # Accept-time facts
+├── protocol/ p2p/ nodewire/   # shared node/Host transport
+├── evm/ btc/ tron/ solana/ …  # per-chain adapters
+├── slip10/ slip10mpc/         # SLIP-0010 helpers
+├── cardano/ icarus / icarusmpc/
+├── examples/mincaller/        # minimal Host + CLI
+├── examples/derivecheck/      # offline derive smoke
+└── docs/
+    ├── en/                    # English usage + integrator guides
+    └── zh-CN/                 # Chinese editions
+```
+
+Nodes should import **`protocol` / `p2p` / `nodewire`**, not private Host orchestration copied from test benches. Protocol ID: `/moatsign/mpc/1.0.0`.
+
+---
+
+## Host model
+
+```text
+Your app  →  mpcsdk.Client  →  Host.Accept / QueryOperation / CreateWallet
+                                    ↓
+                              nodewire.Coordinate  →  MPC nodes
+```
+
+- Implement `mpcsdk.Host` (and optionally `HostInspector`, `HostPolicy`).
+- Prefer public `nodewire.Coordinate`; do not fork private `runtimehost` packages into production.
+- Integrator notes: [`docs/en/external-caller-integration.md`](docs/en/external-caller-integration.md).
+
+---
+
+## Honesty
+
+- Lab / localnet / Anvil-equivalent / local-sim evidence **≠** mainnet funds admission.
+- Matrix pass in the sibling capability repo is a **conditional** close (address / HD / sign axes with documented exceptions such as `immutable`).
+- Solana `spl_transfer` assumes ATAs already exist; use `spl_withdrawal` when CreateIdempotent + transfer is required.
+- Cardano DKG Path A does **not** promise BIP39/Yoroi same-address; Path B import can.
+
+---
+
+## Documentation
+
+| Doc | Language | Content |
+| --- | --- | --- |
+| [`examples/README.md`](examples/README.md) | English | Developer examples catalog by SDK capability |
+| [`docs/en/sdk-usage-guide.md`](docs/en/sdk-usage-guide.md) | English | Authoritative API behavior, plan kinds, smokes |
+| [`docs/en/external-caller-integration.md`](docs/en/external-caller-integration.md) | English | External Host integration |
+| [`docs/zh-CN/SDK使用指南.md`](docs/zh-CN/SDK使用指南.md) | Chinese | Same as usage guide |
+| [`docs/zh-CN/外部调用方接入.md`](docs/zh-CN/外部调用方接入.md) | Chinese | Same as external caller guide |
+| Sibling `07_moatsign-mpc/docs/` | Chinese | Capability matrix, R-X / custody boundary, architecture |
+
+---
+
+## Related repositories
+
+| Repo | Role |
+| --- | --- |
+| `07_moatsign-mpc` | MPC nodes, relay, reference Host (`signer-sim`), capability matrix |
+| `02_moatsign-signer-basic` | Single-key signer (read-only reference for plan semantics) |
+| `00_moatsign-hub` | Chain catalog (Hub) |
+
+---
+
+## License
+
+No license file is published in this tree yet; treat redistribution terms as **proprietary / TBD** unless your organization provides otherwise.
