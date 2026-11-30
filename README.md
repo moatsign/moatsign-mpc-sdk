@@ -105,8 +105,7 @@ func main() {
 ```
 
 Examples catalog (capability → demo): [`examples/README.md`](examples/README.md).  
-Minimal external Host sample: [`examples/mincaller`](examples/mincaller).  
-Offline derive smoke: [`examples/derivecheck`](examples/derivecheck).
+Present demos: [`derivecheck`](examples/derivecheck) (DerivePublic), [`03-chain-plans`](examples/03-chain-plans), [`04-transferfacts`](examples/04-transferfacts), [`05-occupancy`](examples/05-occupancy), [`mincaller`](examples/mincaller) (Host + TSS), [`07-inspect-policy`](examples/07-inspect-policy), [`08-transport`](examples/08-transport).
 
 ---
 
@@ -166,8 +165,14 @@ Package [`transferfacts`](transferfacts): parse frozen plan JSON into stable `Tr
 ├── evm/ btc/ tron/ solana/ …  # per-chain adapters
 ├── slip10/ slip10mpc/         # SLIP-0010 helpers
 ├── cardano/ icarus / icarusmpc/
-├── examples/mincaller/        # minimal Host + CLI
-├── examples/derivecheck/      # offline derive smoke
+├── examples/                  # capability catalog — see examples/README.md
+│   ├── derivecheck/           # 02 DerivePublic (secp / SLIP-0010 / Cardano / shared_memo)
+│   ├── 03-chain-plans/        # offline Prepare → Assemble → VerifySigned
+│   ├── 04-transferfacts/      # Parse + offline policy-deny mock
+│   ├── 05-occupancy/          # OccupancyKeys smoke
+│   ├── mincaller/             # 06 minimal Host + CLI (+ plan_shapes)
+│   ├── 07-inspect-policy/     # InspectRefs + HostPolicy
+│   └── 08-transport/          # protocol / p2p frame helpers
 └── docs/
     ├── en/                    # English usage + integrator guides
     └── zh-CN/                 # Chinese editions
