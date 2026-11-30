@@ -19,8 +19,9 @@ var (
 	sighashDepGroupTestnet = types.HexToHash("0xf8de3bb47d055cdf460d93a2a6e1b05f7432f9777c8c474abf4eec1d4aee5d37")
 )
 
-// CellPlanTransactionHash 返回计划绑定的交易哈希。CKB 的原交易哈希不包含 Witnesses，
-// 因此跟踪侧可以在不读取签名材料或私钥的情况下核对输入、输出及其链上身份。
+// CellPlanTransactionHash returns the plan-bound transaction hash. CKB's raw
+// transaction hash excludes Witnesses, so trackers can verify inputs, outputs,
+// and on-chain identity without reading signature material or private keys.
 func CellPlanTransactionHash(plan CellPlan) (string, error) {
 	if err := ValidatePlan(plan); err != nil {
 		return "", err

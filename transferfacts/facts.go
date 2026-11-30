@@ -1,7 +1,8 @@
 // Package transferfacts extracts Accept-time TransferFacts from frozen MPC plans.
 //
-// STATUS对照 02 internal/chain/transfer：字段语义对齐（operation / amount_atomic /
-// token / memo-or-tag），但解析的是 08 MPC JSON（camelCase planKind），不是 02 schema 镜像。
+// Field semantics align with signer-basic internal/chain/transfer (operation /
+// amount_atomic / token / memo-or-tag), but parsers consume 08 MPC JSON
+// (camelCase planKind), not a byte-for-byte 02 schema mirror.
 // Facts do not authorize signing, prove balances, or query chain state.
 package transferfacts
 
@@ -22,7 +23,7 @@ const (
 	FamilyXRP    = "xrp"
 )
 
-// Operation labels (STATUS对照 02 + MPC 分型).
+// Operation labels (aligned with signer-basic transfer facts + MPC typing).
 const (
 	OpNativeTransfer  = "native_transfer"
 	OpERC20Transfer   = "erc20_transfer"

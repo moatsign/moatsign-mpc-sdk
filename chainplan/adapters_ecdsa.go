@@ -635,7 +635,7 @@ func (tronAdapter) OccupancyKeys(body []byte) ([]Occupancy, error) {
 	if kind == "" {
 		kind = tron.PlanKindNative
 	}
-	// Stake/ops identities must not collapse to plain owner (混淆 with transfer/trc20).
+	// Stake/ops identities must not collapse to plain owner (must not confuse with transfer/trc20).
 	switch kind {
 	case tron.PlanKindEnergyDelegation:
 		to := strings.TrimSpace(plan.ToAddress)

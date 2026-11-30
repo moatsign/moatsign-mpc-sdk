@@ -12,14 +12,14 @@ import (
 )
 
 // Plan kinds for P4-SPL-advanced (strictly distinct from PlanKindSPLTransfer).
-// STATUS对照 02 schema: solana_spl_withdrawal_v1 / solana_ata_create_v1 / solana_ata_close_v1.
+// Aligns with signer-basic schemas: solana_spl_withdrawal_v1 / solana_ata_create_v1 / solana_ata_close_v1.
 const (
 	PlanKindSPLWithdrawal = "spl_withdrawal"
 	PlanKindATACreate     = "ata_create"
 	PlanKindATAClose      = "ata_close"
 )
 
-// SchemaName* mirror signer-basic plan schema names for documentation / STATUS对照.
+// SchemaName* mirror signer-basic plan schema names for documentation and STATUS tables.
 const (
 	SchemaNameSPLWithdrawal = "solana_spl_withdrawal_v1"
 	SchemaNameATACreate     = "solana_ata_create_v1"

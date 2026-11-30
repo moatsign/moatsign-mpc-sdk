@@ -8,7 +8,7 @@ const (
 )
 
 // Frozen plan kinds distinguishing native TRX, TRC-20, and Stake 2.0 ops.
-// Values align with signer PlanTxType where applicable (STATUS对照 02).
+// Values align with signer PlanTxType where applicable (signer-basic STATUS tables).
 const (
 	PlanKindNative                 = "transfer" // empty PlanKind also means native
 	PlanKindTRC20Transfer          = "trc20_transfer"
@@ -39,13 +39,13 @@ const ResourceEnergy = "ENERGY"
 //   - Data is optional hex calldata; when empty it is packed from ToAddress/AmountSun,
 //     otherwise it must decode to those fields (Prepare rejects tamper).
 //
-// Energy delegation (PlanKindEnergyDelegation) — STATUS对照 02 energy_delegation:
+// Energy delegation (PlanKindEnergyDelegation) — aligns with signer-basic energy_delegation:
 //   - ToAddress is the ENERGY receiver (DelegateResourceContract.receiver_address).
 //   - AmountSun is delegated balance in sun (int64); must be ≤ EnergyDelegationBudgetCapSun.
 //   - Resource must be empty or "ENERGY"; Lock must be nil/false (wire lock=0).
 //   - ContractAddress/Data empty; FeeLimitSun empty or "0".
 //
-// Stake 2.0 P0b (STATUS对照 02 tx_type 一字不差):
+// Stake 2.0 P0b (signer-basic tx_type strings verbatim):
 //   - freeze_balance_v2: ToAddress empty; AmountSun>0; ENERGY; fee 0
 //   - undelegate_resource: ToAddress=receiver; AmountSun>0; ENERGY; fee 0; no lock on wire
 //   - unfreeze_balance_v2: ToAddress empty; AmountSun>0; ENERGY; fee 0
