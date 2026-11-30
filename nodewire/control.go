@@ -80,6 +80,9 @@ type Response struct {
 	// MemberID is the node name echoing this response. The collector matches it
 	// to the member it dialed.
 	MemberID string `json:",omitempty"`
+	// Unrecoverable is an explicit attestation that this DKG attempt cannot
+	// recover a share. Timeout and dial failure leave it false.
+	Unrecoverable bool `json:",omitempty"`
 }
 
 // PartyConfirm is one member's DKG save confirmation.
@@ -106,6 +109,18 @@ type ActivateReceipt struct {
 	PublicKey         string
 	DescriptionDigest []byte
 }
+
+// DiscardReceipt is one member's discard acknowledgement.
+// A member with no local share still returns one.
+type DiscardReceipt struct {
+	MemberID          string
+	PeerID            string
+	DescriptionDigest []byte
+}
+
+// ErrShareUnrecoverable means a member explicitly attested that this DKG
+// attempt cannot recover a share. It is not a timeout or a disconnect.
+var ErrShareUnrecoverable = errors.New("nodewire: dkg share unrecoverable")
 
 // ErrDKGRoster is a deterministic rejection of the DKG member roster.
 // A mismatched or duplicate set must not start or continue the attempt.
@@ -374,6 +389,9 @@ func CollectDKGParties(ctx context.Context, h host.Host, req Request) (DKGSaveSe
 		if err := batchCall(ctx, h, &req, results, action); err != nil {
 			lastBatchErr = err
 		}
+		if members := unrecoverableMembers(req.Signers, results); len(members) > 0 {
+			return DKGSaveSet{}, fmt.Errorf("%w: %s", ErrShareUnrecoverable, strings.Join(members, ","))
+		}
 		set, ready, err := assembleSaveSet(req, results)
 		if err != nil {
 			return DKGSaveSet{}, err
@@ -453,6 +471,74 @@ func ActivateDKGReceipts(ctx context.Context, h host.Host, req Request) ([]Activ
 		return receipts, fmt.Errorf("%w: activate incomplete missing=%s: %v", ErrUnresolved, strings.Join(missing, ","), callErr)
 	}
 	return receipts, nil
+}
+
+// DiscardDKGReceipts notifies every frozen member to seal the attempt.
+// A member that already discarded returns that original state. Partial
+// receipts are returned with an error so the host can store what it has
+// and still refuse to open another attempt.
+func DiscardDKGReceipts(ctx context.Context, h host.Host, req Request) ([]DiscardReceipt, error) {
+	if err := ValidateDKGRoster(req.Members, req.Signers); err != nil {
+		return nil, err
+	}
+	if len(req.DescriptionDigest) == 0 {
+		return nil, fmt.Errorf("discard requires DescriptionDigest")
+	}
+	req.Kind = "dkg"
+	results := make([]Response, len(req.Signers))
+	callErr := batchCall(ctx, h, &req, results, "discard")
+	receipts := make([]DiscardReceipt, 0, len(req.Signers))
+	var missing []string
+	for i, name := range req.Signers {
+		r := results[i]
+		if r.MemberID != "" && r.MemberID != name {
+			return receipts, fmt.Errorf("discard member id mismatch: dialed %s echoed %s", name, r.MemberID)
+		}
+		ok := r.State == "discarded" && r.Error == ""
+		if ok && len(r.DescriptionDigest) > 0 && !bytes.Equal(r.DescriptionDigest, req.DescriptionDigest) {
+			ok = false
+		}
+		if !ok {
+			missing = append(missing, name)
+			continue
+		}
+		peerID, err := peerIDFromRoute(req.Routes[name])
+		if err != nil {
+			return receipts, err
+		}
+		receipts = append(receipts, DiscardReceipt{
+			MemberID:          name,
+			PeerID:            peerID,
+			DescriptionDigest: append([]byte(nil), req.DescriptionDigest...),
+		})
+	}
+	if len(missing) > 0 || callErr != nil {
+		return receipts, fmt.Errorf("%w: discard incomplete missing=%s: %v", ErrUnresolved, strings.Join(missing, ","), callErr)
+	}
+	return receipts, nil
+}
+
+// CancelAttempt delivers one cancel to every signer. A member that already
+// finished returns its original success; the caller must not treat that as a
+// new terminal cancel.
+func CancelAttempt(ctx context.Context, h host.Host, req Request) ([]Response, error) {
+	if err := ValidateDKGRoster(req.Members, req.Signers); err != nil {
+		return nil, err
+	}
+	results := make([]Response, len(req.Signers))
+	err := batchCall(ctx, h, &req, results, "cancel")
+	return results, err
+}
+
+func unrecoverableMembers(signers []string, results []Response) []string {
+	var names []string
+	for i, name := range signers {
+		if i < len(results) && results[i].Unrecoverable {
+			names = append(names, name)
+		}
+	}
+	sort.Strings(names)
+	return names
 }
 
 func coordinateSign(ctx context.Context, h host.Host, req Request) (Response, error) {

@@ -322,3 +322,47 @@ func TestActivateDKGReceiptsKeepsPartial(t *testing.T) {
 		t.Fatalf("receipts %+v", receipts)
 	}
 }
+
+func TestCollectDKGStopsOnUnrecoverable(t *testing.T) {
+	prev := callFn
+	t.Cleanup(func() { callFn = prev })
+	var starts int
+	callFn = func(_ context.Context, _ host.Host, addr string, req Request) (Response, error) {
+		if req.Action == "start" {
+			starts++
+		}
+		if req.Action == "query" && addr == "b" {
+			return Response{MemberID: "b", Unrecoverable: true}, nil
+		}
+		return Response{State: "started", MemberID: addr}, nil
+	}
+	_, err := CollectDKGParties(context.Background(), nil, Request{
+		Kind: "dkg", Members: []string{"a", "b"}, Signers: []string{"a", "b"},
+		Routes: map[string]string{"a": "a", "b": "b"},
+	})
+	if !errors.Is(err, ErrShareUnrecoverable) {
+		t.Fatalf("want unrecoverable, got %v", err)
+	}
+	if starts != 2 {
+		t.Fatalf("starts=%d", starts)
+	}
+}
+
+func TestDiscardDKGReceiptsPartial(t *testing.T) {
+	prev := callFn
+	t.Cleanup(func() { callFn = prev })
+	digest := []byte{4, 5}
+	callFn = func(_ context.Context, _ host.Host, addr string, req Request) (Response, error) {
+		if addr == "b" {
+			return Response{MemberID: "b", Error: "not yet"}, nil
+		}
+		return Response{State: "discarded", MemberID: "a", DescriptionDigest: append([]byte(nil), req.DescriptionDigest...)}, nil
+	}
+	receipts, err := DiscardDKGReceipts(context.Background(), nil, Request{
+		Members: []string{"a", "b"}, Signers: []string{"a", "b"},
+		Routes: map[string]string{"a": "a", "b": "b"}, DescriptionDigest: digest,
+	})
+	if err == nil || !errors.Is(err, ErrUnresolved) || len(receipts) != 1 || receipts[0].MemberID != "a" {
+		t.Fatalf("receipts=%+v err=%v", receipts, err)
+	}
+}
