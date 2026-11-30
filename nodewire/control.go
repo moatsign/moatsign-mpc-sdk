@@ -67,7 +67,7 @@ type Request struct {
 	Members, Signers                                                    []string
 	ChainCode, Digest                                                   []byte
 	// DescriptionDigest binds the host activate decision to the pending share
-	// description (design §6.4). Required on DKG activate; echoed on DKG query
+	// description digest. Required on DKG activate; echoed on DKG query
 	// save-confirm responses.
 	DescriptionDigest            []byte
 	Routes                       map[string]string
@@ -258,7 +258,7 @@ func Coordinate(ctx context.Context, h host.Host, req Request) (Response, error)
 	if strings.EqualFold(strings.TrimSpace(req.Kind), "dkg") {
 		// Convenience path: collect all-n save confirms, then activate all-n.
 		// Authority hosts that must persist the activate decision BEFORE notify
-		// should call CollectDKG then ActivateDKG separately (design §6.4).
+		// should call CollectDKG then ActivateDKG separately.
 		result, err := CollectDKG(ctx, h, req)
 		if err != nil {
 			return Response{}, err

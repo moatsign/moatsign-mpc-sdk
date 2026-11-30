@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-// Frozen error-code strings (R-X-2 / R-X-contracts §2.4).
+// Frozen error-code strings for inspect and signing-policy paths.
 const (
 	CodePolicyDenied       = "policy_denied"
 	CodeInspectUnavailable = "inspect_unavailable"
@@ -44,7 +44,7 @@ func ErrorCode(err error) string {
 	}
 }
 
-// HostInspector is an optional Host capability (R-X-2 / R-X-2.1).
+// HostInspector is an optional Host capability for wallet/ref inspection.
 // Historical InspectRefs reads registered membership; fresh probes route
 // reachability (ProbeDial) without starting a signing session.
 // Fresh may still return ErrInspectUnavailable when probing is impossible.
@@ -53,7 +53,7 @@ type HostInspector interface {
 	InspectRefs(context.Context, InspectRefsRequest) (*InspectRefsResult, error)
 }
 
-// HostPolicy is an optional Host capability (R-X-2). Accept must consult the
+// HostPolicy is an optional Host capability. Accept must consult the
 // active policy; Set/Get must not be reachable via ordinary Accept.
 type HostPolicy interface {
 	SetSigningPolicy(context.Context, SetSigningPolicyRequest) (*SigningPolicy, error)
@@ -88,7 +88,7 @@ const (
 	InspectModeFresh      InspectMode = "fresh"
 )
 
-// InspectRefsRequest batches keyRef observation (R-X-2: historical required).
+// InspectRefsRequest batches keyRef observation (historical mode is always supported).
 type InspectRefsRequest struct {
 	KeyRefs     []string
 	ExpectedAlg string

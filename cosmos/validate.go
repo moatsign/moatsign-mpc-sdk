@@ -86,7 +86,7 @@ func ValidatePlanFor(plan TransferPlan, wantHRP, denom string) error {
 			return err
 		}
 	}
-	// Shared_memo MPC template (P1-A / §9.1): memo is mandatory for Hub shared
+	// Shared-memo MPC template: memo is mandatory for Hub shared
 	// deposit identification. Empty / whitespace-only → Prepare rejects.
 	if strings.TrimSpace(plan.Memo) == "" {
 		return fmt.Errorf("cosmos: memo required (shared_memo)")

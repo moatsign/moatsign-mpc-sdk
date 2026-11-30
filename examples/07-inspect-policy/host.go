@@ -128,7 +128,7 @@ func (h *MemoryHost) InspectWallet(_ context.Context, req mpcsdk.InspectWalletRe
 }
 
 // InspectRefs: historical reads the registry; fresh returns inspect_unavailable
-// until R-X-2.1 live probing is wired.
+// until live route probing is wired on the Host.
 func (h *MemoryHost) InspectRefs(_ context.Context, req mpcsdk.InspectRefsRequest) (*mpcsdk.InspectRefsResult, error) {
 	mode := req.Mode
 	if mode == "" {

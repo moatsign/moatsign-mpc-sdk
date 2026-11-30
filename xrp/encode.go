@@ -90,7 +90,7 @@ func paymentFields(plan PaymentPlan, signingPub, txnSig []byte) ([]stField, erro
 	if plan.LastLedgerSequence == 0 {
 		return nil, fmt.Errorf("xrp: last_ledger_sequence must be positive")
 	}
-	// Shared_memo MPC template (P1-A / §9.1): DestinationTag is mandatory for
+	// Shared-memo MPC template: DestinationTag is mandatory for
 	// MoatSign deposit/withdraw plans. Missing or nil → Prepare rejects.
 	if plan.DestinationTag == nil {
 		return nil, fmt.Errorf("xrp: destinationTag required (shared_memo)")

@@ -10,7 +10,7 @@ import (
 )
 
 // Fixed vectors: Solana address == base58(Ed25519 pubkey). Aligns with signer
-// encoding (not SLIP-0010 path derivation — that is P3-E2).
+// encoding (not SLIP-0010 path derivation).
 func TestAddressVectorsMatchBase58PubkeyEncoding(t *testing.T) {
 	// Deterministic 32-byte seed → known pubkey/address pair.
 	seed, err := hex.DecodeString("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f")

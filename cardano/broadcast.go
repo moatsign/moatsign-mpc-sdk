@@ -16,7 +16,7 @@ const (
 	BroadcastSourceLocalSim  = "local-sim"
 )
 
-// BroadcastReceipt is the hard closeout evidence for P5-4 (tx id + node reply).
+// BroadcastReceipt records submit evidence (tx id + node reply).
 type BroadcastReceipt struct {
 	TxID      string          `json:"tx_id"`
 	Network   string          `json:"network"`

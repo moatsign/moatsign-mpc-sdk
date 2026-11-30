@@ -13,7 +13,7 @@ import (
 	"strings"
 )
 
-// NEP-141 ft_transfer plan (aligned with signer near_ft_transfer_v1).
+// NEP-141 ft_transfer plan (schema near_ft_transfer_v1).
 const (
 	FTPlanSchemaName       = "near_ft_transfer_v1"
 	FTPlanSchemaVersion    = 1

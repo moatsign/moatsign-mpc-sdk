@@ -19,7 +19,7 @@ const (
 	PlanKindStorageDeposit          = "storage_deposit"
 	PlanSchemeStorageDeposit        = "near_storage_deposit"
 	MethodStorageDeposit            = "storage_deposit"
-	// DefaultStorageDepositGas aligns with 02 DefaultStorageDepositGas.
+	// DefaultStorageDepositGas is the default function-call gas budget for storage_deposit.
 	DefaultStorageDepositGas = "10000000000000"
 )
 

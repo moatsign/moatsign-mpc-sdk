@@ -15,8 +15,8 @@ import (
 	"github.com/moatsign/moatsign-mpc-sdk/evm"
 )
 
-// P4-EVM-A closes Hub ERC20/CAP20/CRC20 rows on default_sign=pass EVM nets
-// (anvil_equiv remainder after P2-L2 deep-sample protocol pass). BEP20 already pass.
+// Hub ERC20/CAP20/CRC20 protocol smoke on default_sign=pass EVM nets
+// (Anvil-equivalent remainder after deep-sample protocol pass). BEP20 already covered.
 // immutable stays out (sign pending_lab / L3 hold).
 
 type p4ProtocolSmoke struct {

@@ -10,7 +10,7 @@ import (
 )
 
 // Fixed vectors: Sui address == 0x||hex(BLAKE2b-256(0x00||pubkey)). Aligns with
-// Mysten single-key Ed25519 address encoding (not SLIP-0010 — that is P3-E2).
+// Mysten single-key Ed25519 address encoding (not SLIP-0010 path derivation).
 func TestAddressVectorsMatchBlake2bFlaggedPubkey(t *testing.T) {
 	seed, err := hex.DecodeString("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f")
 	if err != nil {

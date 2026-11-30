@@ -1,5 +1,5 @@
 // Package icarus implements Cardano CIP-1852 / BIP32-Ed25519 (Icarus) derivation
-// aligned with 02_moatsign-signer-basic (read-only) and P5 design §2.
+// CIP-0003 / CIP-1852 Icarus helpers for account XPub soft derivation.
 //
 // This package is Path-B / local gold-standard material only: plaintext Icarus
 // roots for dual golden vectors. It does NOT implement DKG, threshold sign, or
@@ -45,7 +45,7 @@ type Network struct {
 var (
 	// Preprod is Hub TESTNET → Cardano preprod (network_id=0, protocol_magic=1).
 	Preprod = Network{Name: "preprod", NetworkID: 0, ProtocolMagic: 1, Testnet: true}
-	// Mainnet is Cardano mainnet (not used by P5-1 default vectors).
+	// Mainnet is Cardano mainnet (lab defaults use preprod / test vectors).
 	Mainnet = Network{Name: "mainnet", NetworkID: 1, ProtocolMagic: 764824073, Testnet: false}
 )
 

@@ -5,7 +5,7 @@ const (
 	NativeDenomUAtom = "uatom"
 	SignModeDirect   = "SIGN_MODE_DIRECT"
 	Bech32HRP        = "cosmos"
-	// Bech32HRPCelestia is Hub family=cosmos / code=celestia (P1-D closes that row).
+	// Bech32HRPCelestia is Hub family=cosmos / code=celestia.
 	Bech32HRPCelestia = "celestia"
 
 	SchemeSecp256k1 = "secp256k1"

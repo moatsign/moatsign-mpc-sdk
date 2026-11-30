@@ -9,7 +9,7 @@ import (
 )
 
 const (
-	// Families (P4-FACTS-1 Wave B)
+	// Additional families (Aptos/Sui/Stellar/UTXO/TON/NEAR)
 	FamilyAptos   = "aptos"
 	FamilySui     = "sui"
 	FamilyStellar = "stellar"

@@ -32,7 +32,7 @@ type Config struct {
 }
 
 // Host is provided by the application. QueryOperation must be side-effect free.
-// Optional R-X-2 capabilities: HostInspector + HostPolicy (see inspect_policy.go).
+// Optional Host capabilities: HostInspector + HostPolicy (see inspect_policy.go).
 type Host interface {
 	Scope() (protocol.TenantID, protocol.Environment)
 	CreateWallet(context.Context, CreateWalletRequest) (*WalletInfo, error)
@@ -82,7 +82,7 @@ type PublicKeyInfo struct {
 	Network   string
 }
 
-// Slip10RootShare is one threshold share of a 64-byte SLIP-0010 root (P3-E2).
+// Slip10RootShare is one threshold share of a 64-byte SLIP-0010 root.
 type Slip10RootShare struct {
 	Index int
 	Data  []byte
@@ -91,8 +91,8 @@ type Slip10RootShare struct {
 // DerivePublicRequest performs offline derive.
 // ECDSA: ParentPub + ChainCode + non-hardened path (e.g. "0/0").
 // FROST slip10 chains (solana/sui/aptos/movement/near): Slip10RootShares +
-// Slip10Threshold + hardened path m/44'/…' (P3-E2 distributed CKD).
-// Cardano Icarus (P5-3): ParentPub(32)+ChainCode(32)=account XPub; Path =
+// Slip10Threshold + hardened path m/44'/…' (distributed CKD).
+// Cardano Icarus: ParentPub(32)+ChainCode(32)=account XPub; Path =
 // m/1852'/1815'/{account}'/{role}/{index}; WalletID optional (=ParentKeyRef).
 type DerivePublicRequest struct {
 	ParentKeyRef string
@@ -108,7 +108,7 @@ type DerivePublicRequest struct {
 	// If Path's account' differs, DerivePublic fails (no silent remap).
 	CardanoAccount *uint32
 
-	// P3-E2: threshold shares of SLIP-0010 root (Host never holds full seed).
+	// Threshold shares of a SLIP-0010 root (Host never holds the full seed).
 	Slip10RootShares      []Slip10RootShare
 	Slip10Threshold       int
 	Slip10DeriveSessionID string // optional; defaults generated

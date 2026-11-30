@@ -11,15 +11,15 @@ import (
 	"github.com/gagliardetto/solana-go/programs/token"
 )
 
-// Plan kinds for P4-SPL-advanced (strictly distinct from PlanKindSPLTransfer).
-// Aligns with signer-basic schemas: solana_spl_withdrawal_v1 / solana_ata_create_v1 / solana_ata_close_v1.
+// Plan kinds for SPL advanced ops (strictly distinct from PlanKindSPLTransfer).
+// Schema names: solana_spl_withdrawal_v1 / solana_ata_create_v1 / solana_ata_close_v1.
 const (
 	PlanKindSPLWithdrawal = "spl_withdrawal"
 	PlanKindATACreate     = "ata_create"
 	PlanKindATAClose      = "ata_close"
 )
 
-// SchemaName* mirror signer-basic plan schema names for documentation and STATUS tables.
+// SchemaName* are stable plan schema names used in docs and pin summaries.
 const (
 	SchemaNameSPLWithdrawal = "solana_spl_withdrawal_v1"
 	SchemaNameATACreate     = "solana_ata_create_v1"
@@ -27,7 +27,7 @@ const (
 )
 
 // SPLWithdrawalPlan freezes CreateIdempotent + Token TransferChecked in one message
-// (aligned with 02 solana_spl_withdrawal_v1). Destination ATA need not exist on-chain;
+// (schema solana_spl_withdrawal_v1). Destination ATA need not exist on-chain;
 // it must still equal the derived ATA for DestinationOwner+Mint.
 type SPLWithdrawalPlan struct {
 	Network          string `json:"network,omitempty"`
@@ -56,7 +56,7 @@ type PreparedSPLWithdrawal struct {
 }
 
 // ATACreatePlan freezes Associated Token Account CreateIdempotent
-// (aligned with 02 solana_ata_create_v1). Owner is a derivation seed, not a signer.
+// (schema solana_ata_create_v1). Owner is a derivation seed, not a signer.
 type ATACreatePlan struct {
 	Network         string `json:"network,omitempty"`
 	PlanKind        string `json:"planKind"`
@@ -66,7 +66,7 @@ type ATACreatePlan struct {
 	Mint            string `json:"mint"`
 	ATA             string `json:"ata"`
 	// RentLamports is an offline rent estimate for Accept-time TransferFacts
-	// (P4-FACTS-1 §1a). Not encoded in the CreateIdempotent wire message.
+	// Used as Accept-time rent fact input. Not encoded in the CreateIdempotent wire message.
 	RentLamports string `json:"rentLamports,omitempty"`
 	// MaxFeeLamports is an optional fee bound for facts (not on wire).
 	MaxFeeLamports string `json:"maxFeeLamports,omitempty"`
@@ -82,7 +82,7 @@ type PreparedATACreate struct {
 }
 
 // ATAClosePlan freezes Token CloseAccount for an owner ATA
-// (aligned with 02 solana_ata_close_v1). FeePayer must equal Owner.
+// (schema solana_ata_close_v1). FeePayer must equal Owner.
 type ATAClosePlan struct {
 	Network         string `json:"network,omitempty"`
 	PlanKind        string `json:"planKind"`

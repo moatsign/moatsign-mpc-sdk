@@ -19,7 +19,7 @@ func AccAddressFromUncompressed(uncompressed []byte) (string, error) {
 }
 
 // AccAddressFromUncompressedHRP is like AccAddressFromUncompressed with an
-// explicit Bech32 HRP (default cosmos; celestia for P1-D).
+// explicit Bech32 HRP (default cosmos; celestia when binding Celestia).
 func AccAddressFromUncompressedHRP(hrp string, uncompressed []byte) (string, error) {
 	pub, err := btcec.ParsePubKey(uncompressed)
 	if err != nil {

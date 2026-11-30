@@ -5,5 +5,5 @@
 // Signing: Ed25519 over SHA-256(unsigned Transaction Borsh) — not NEP-413.
 // Network labels are bind-scope only: near-mainnet / near-testnet / near-local.
 //
-// Path-deposit HD (m/44'/397'/…) remains pending_lab until P3-E2.
+// Path-deposit HD (m/44'/397'/…) is available via SLIP-0010 DerivePublic.
 package near

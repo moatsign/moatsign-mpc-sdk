@@ -1,8 +1,8 @@
 // Package transferfacts extracts Accept-time TransferFacts from frozen MPC plans.
 //
-// Field semantics align with signer-basic internal/chain/transfer (operation /
-// amount_atomic / token / memo-or-tag), but parsers consume 08 MPC JSON
-// (camelCase planKind), not a byte-for-byte 02 schema mirror.
+// Field semantics follow the Accept-time transfer fact model (operation /
+// amount_atomic / token / memo-or-tag). Parsers consume MPC JSON
+// (camelCase planKind), not a foreign schema byte mirror.
 // Facts do not authorize signing, prove balances, or query chain state.
 package transferfacts
 
@@ -23,14 +23,14 @@ const (
 	FamilyXRP    = "xrp"
 )
 
-// Operation labels (aligned with signer-basic transfer facts + MPC typing).
+// Operation labels for Accept-time TransferFacts.
 const (
 	OpNativeTransfer  = "native_transfer"
 	OpERC20Transfer   = "erc20_transfer"
 	OpSPLTransfer     = "spl_transfer"
 	OpSPLWithdrawal   = "spl_withdrawal"
 	OpTRC20Transfer   = "trc20_transfer"
-	// P4-FACTS-1 Wave A
+	// Solana ATA + TRON ops fact operations
 	OpATACreate              = "ata_create"
 	OpATAClose               = "ata_close"
 	OpEnergyDelegation       = "energy_delegation"

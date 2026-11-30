@@ -1,4 +1,4 @@
-// Package slip10mpc implements P3-E2 engine A instantiation:
+// Package slip10mpc implements distributed SLIP-0010 CKD for threshold wallets:
 // threshold-shared SLIP-0010 root → DeriveSession (reconstruct-then-local-CKD)
 // with Host-blind root (callers supply shares only; full root never returned).
 //
@@ -17,7 +17,7 @@ import (
 const (
 	// ShareTag labels child material for FROST wrap (≠ cardano_icarus).
 	ShareTag = "slip10_child_share_v1"
-	// EngineID is the selected P3-E2-0 candidate A.
+	// EngineID labels the slip10mpc distributed-CKD engine.
 	EngineID = "distributed_slip10_ed25519_ckd"
 )
 

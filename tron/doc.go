@@ -7,12 +7,12 @@
 // frozen fields.
 //
 // Plan kinds:
-//   - Native TRX: PlanKind empty or "transfer" → TransferContract (unchanged P1-A).
+//   - Native TRX: PlanKind empty or "transfer" → TransferContract.
 //   - TRC-20: PlanKind "trc20_transfer" → TriggerSmartContract + transfer(address,uint256)
-//     calldata (selector a9059cbb), aligned with signer PlanTxTypeTRC20Transfer.
+//     calldata (selector a9059cbb) for TRC-20 transfer.
 //   - Energy delegation: PlanKind "energy_delegation" → DelegateResourceContract
-//     (ENERGY, lock=false, amount ≤ EnergyDelegationBudgetCapSun); P4-TRON-ops P0a.
-//   - Stake 2.0 P0b: freeze_balance_v2 / undelegate_resource / unfreeze_balance_v2 /
+//     (ENERGY, lock=false, amount ≤ EnergyDelegationBudgetCapSun).
+//   - Stake 2.0: freeze_balance_v2 / undelegate_resource / unfreeze_balance_v2 /
 //     withdraw_expire_unfreeze (contracts 54/58/55/56; ENERGY only).
 //
 // Occupancy: native/TRC20 use tron.account on owner; stake/ops use tagged identities

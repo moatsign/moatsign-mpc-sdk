@@ -42,7 +42,7 @@ func (c *Client) GetPublic(ctx context.Context, req GetPublicRequest) (*PublicKe
 	return c.host.GetPublic(ctx, req)
 }
 
-// slip10FrostProfiles are P3-E2 path-HD chains (DerivePublic must succeed).
+// slip10FrostProfiles are path-HD Ed25519 chains (DerivePublic must succeed).
 var slip10FrostProfiles = map[string]struct{}{
 	"solana": {}, "sui": {}, "aptos": {}, "movement": {}, "near": {},
 }
@@ -52,7 +52,7 @@ var slip10FrostProfiles = map[string]struct{}{
 // secp256k1 ECDSA: non-hardened BIP32 public CKD (ParentPub+ChainCode).
 // FROST slip10 five chains: threshold SLIP-0010 DeriveSession from
 // Slip10RootShares (engine A); never accepts a naked full root from Host.
-// Cardano Icarus (P5-3): account XPub soft Derive(role).Derive(index) only —
+// Cardano Icarus: account XPub soft Derive(role).Derive(index) only —
 // never long-lived full XPrv assembly for address derivation.
 // Other FROST profiles (ton/stellar/algorand) remain ErrNotDerivable.
 func (c *Client) DerivePublic(ctx context.Context, req DerivePublicRequest) (*DerivedPublic, error) {

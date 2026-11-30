@@ -15,7 +15,7 @@ import (
 	"github.com/xssnick/tonutils-go/tvm/cell"
 )
 
-// Jetton plan constants (aligned with signer ton_jetton_transfer_v1 / TEP-74).
+// Jetton plan constants (schema ton_jetton_transfer_v1 / TEP-74).
 const (
 	JettonPlanSchemaName    = "ton_jetton_transfer_v1"
 	JettonPlanSchemaVersion = 1

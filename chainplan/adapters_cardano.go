@@ -13,7 +13,7 @@ import (
 
 const OccupancyCardanoOutpoint = "cardano.outpoint"
 
-// cardanoAdapter is CIP-1852 / Icarus Enterprise (P5). Sign/broadcast = P5-4.
+// cardanoAdapter is CIP-1852 / Icarus Enterprise. Sign/broadcast use cardano_tx_v1.
 type cardanoAdapter struct{}
 
 func (cardanoAdapter) Name() string { return "cardano" }

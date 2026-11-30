@@ -1,5 +1,5 @@
 // Package slip10 implements SLIP-0010 Ed25519 hardened CKD aligned with
-// 02_moatsign-signer-basic/internal/core/slip10.go (read-only reference).
+// SLIP-0010 helpers used by offline DerivePublic and threshold CKD.
 package slip10
 
 import (

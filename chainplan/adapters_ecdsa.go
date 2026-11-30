@@ -740,7 +740,7 @@ func (xrpAdapter) OccupancyKeys(body []byte) ([]Occupancy, error) {
 		return nil, fmt.Errorf("xrp: destinationTag required for occupancy (shared_memo)")
 	}
 	// Identity folds DestinationTag so same shared account + different tags are
-	// distinguishable (P1-A / §9.1). Format: account#destination_tag:<n>
+	// distinguishable under shared-memo occupancy. Format: account#destination_tag:<n>
 	id := fmt.Sprintf("%s#destination_tag:%d", acct, *plan.DestinationTag)
 	return []Occupancy{{Kind: OccupancyXRPAccount, Network: strings.TrimSpace(plan.Network), Identity: id}}, nil
 }
@@ -807,7 +807,7 @@ func (cosmosAdapter) BindNetwork(hostNetwork, hostChainID string, body []byte) e
 		return fmt.Errorf("cosmos: chain id mismatch plan %q host %q", plan.ChainID, hostChainID)
 	}
 	// Optional HRP binding when host network label is set (default cosmos).
-	// Celestia uses hrp celestia — P1-D closes that row; plumbing is available.
+	// Celestia uses HRP celestia; plumbing is available via cosmos Bech32HRP.
 	if strings.TrimSpace(hostNetwork) != "" {
 		hostHRP := cosmos.HRPFromNetwork(hostNetwork)
 		if from := strings.TrimSpace(plan.FromAddress); from != "" {
@@ -832,7 +832,7 @@ func (cosmosAdapter) OccupancyKeys(body []byte) ([]Occupancy, error) {
 		return nil, fmt.Errorf("cosmos: memo required for occupancy (shared_memo)")
 	}
 	// Identity folds memo so same shared account + different memos are
-	// distinguishable (P1-A / §9.1). Format: address#memo:<text>
+	// distinguishable under shared-memo occupancy. Format: address#memo:<text>
 	id := fmt.Sprintf("%s#memo:%s", from, memo)
 	return []Occupancy{{Kind: OccupancyCosmosAccount, Network: strings.TrimSpace(plan.ChainID), Identity: id}}, nil
 }

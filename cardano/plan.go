@@ -1,5 +1,5 @@
 // Package cardano implements cardano_tx_v1 frozen plans aligned with
-// 02_moatsign-signer-basic/internal/chain/cardano (read-only reference).
+// Cardano Conway body / witness helpers for cardano_tx_v1 plans.
 package cardano
 
 import (
@@ -47,7 +47,7 @@ type TypedPlanV1 struct {
 	TxSizeBytes      string        `json:"tx_size_bytes"`
 	SigningPubKey    string        `json:"signing_pub_key"`
 	SpendingAddress  string        `json:"spending_address"`
-	// DerivationPath is the CIP-1852 payment path for the spending key (P5-4).
+	// DerivationPath is the CIP-1852 payment path for the spending key.
 	DerivationPath string `json:"derivation_path,omitempty"`
 }
 

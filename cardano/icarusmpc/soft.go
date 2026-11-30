@@ -8,7 +8,7 @@ import (
 	"github.com/moatsign/moatsign-mpc-sdk/cardano/icarus"
 )
 
-// SoftDerivedAddress is a Path-A/B smoke result (not P5-3 DerivePublic closeout).
+// SoftDerivedAddress is a Path-A/B smoke result (not the public DerivePublic API).
 type SoftDerivedAddress struct {
 	Role    uint32 `json:"role"`
 	Index   uint32 `json:"index"`

@@ -7,7 +7,7 @@
 // Path B: trusted-dealer import — plaintext Icarus harden to account', reduce
 // kL mod L, split shares, destroy plaintext. May align CIP-0003 goldens.
 //
-// Product DerivePublic is in mpcsdk.Client (P5-3 process-state). This package
+// Product DerivePublic is in mpcsdk.Client. This package
 // does NOT implement threshold spend/broadcast or matrix axis pass. Host must
 // never ReconstructSecretKey then sign locally.
 package icarusmpc

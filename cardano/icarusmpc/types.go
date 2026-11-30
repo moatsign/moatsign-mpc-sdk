@@ -8,7 +8,7 @@ import (
 )
 
 const (
-	// EngineID is the independent Cardano Icarus engine label (≠ go-mpc frost, ≠ P3-E2).
+	// EngineID is the independent Cardano Icarus engine label (≠ go-mpc frost, ≠ slip10mpc).
 	EngineID = "cardano_icarus"
 
 	// ShareSchema labels marshaled frost/ed25519 key shares for this engine.
@@ -17,7 +17,7 @@ const (
 	// TSSModule is the pinned dependency module path.
 	TSSModule = "github.com/islishude/tss"
 
-	// TSSCommit is the P5-0 pin (full 40-char).
+	// TSSCommit is the pinned dependency commit id (full 40-char hex).
 	TSSCommit = "c48cf75a4334921198cec2306b04fd52a577f16a"
 
 	PathKindA = "A_dealerless_dkg"

@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// parseSolanaATA extracts Accept-time facts for ata_create / ata_close (P4-FACTS-1 §1a).
+// parseSolanaATA extracts Accept-time facts for ata_create / ata_close.
 // ata_create amount_atomic is RentLamports (plan estimate; NOT on-chain rent proof).
 // ata_close amount_atomic is "0" (no transfer amount; rent recovery is not a payment).
 func parseSolanaATA(plan []byte, kind string) (TransferFacts, error) {
@@ -71,7 +71,7 @@ func parseSolanaATA(plan []byte, kind string) (TransferFacts, error) {
 	}
 }
 
-// parseTRONOps extracts facts for energy_delegation + Stake 2.0 P0b (P4-FACTS-1 §1b).
+// parseTRONOps extracts facts for energy_delegation and Stake 2.0 resource plans.
 func parseTRONOps(plan []byte, kind string) (TransferFacts, error) {
 	var p struct {
 		Network         string `json:"network"`
