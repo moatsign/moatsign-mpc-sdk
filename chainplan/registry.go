@@ -67,7 +67,7 @@ func (r *Registry) All() []Adapter {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	out := make([]Adapter, 0, len(r.byName))
-	for _, name := range []string{"evm", "btc", "ltc", "tron", "xrp", "cosmos", "solana", "ton", "sui"} {
+	for _, name := range []string{"evm", "btc", "ltc", "dash", "bch", "doge", "kaspa", "ckb", "tron", "xrp", "cosmos", "filecoin", "conflux_core", "celestia", "solana", "stellar", "ton", "algorand", "sui", "aptos", "movement", "near", "cardano"} {
 		if a, ok := r.byName[name]; ok {
 			out = append(out, a)
 		}
@@ -88,12 +88,26 @@ func Default() *Registry {
 			evmAdapter{},
 			btcAdapter{},
 			ltcAdapter{},
+			dashAdapter{},
+			bchAdapter{},
+			dogeAdapter{},
+			kaspaAdapter{},
+			ckbAdapter{},
 			tronAdapter{},
 			xrpAdapter{},
 			cosmosAdapter{},
+			filecoinAdapter{},
+			confluxAdapter{},
+			celestiaAdapter{},
 			solanaAdapter{},
+			stellarAdapter{},
 			tonAdapter{},
+			algorandAdapter{},
 			suiAdapter{},
+			aptosAdapter{},
+			movementAdapter{},
+			nearAdapter{},
+			cardanoAdapter{},
 		} {
 			defaultReg.Register(a)
 		}

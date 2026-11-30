@@ -12,7 +12,7 @@ import (
 	"github.com/ethereum/go-ethereum/crypto"
 )
 
-// Prepare validates a frozen native TRX plan and returns the SHA-256(raw_data) digest.
+// Prepare validates a frozen native TRX or TRC-20 plan and returns the SHA-256(raw_data) digest.
 func Prepare(plan TransferPlan) (Prepared, error) {
 	txID, raw, rawHex, err := transactionID(plan)
 	if err != nil {
@@ -21,12 +21,17 @@ func Prepare(plan TransferPlan) (Prepared, error) {
 	sum := sha256.Sum256(raw)
 	digest := make([]byte, 32)
 	copy(digest, sum[:])
+	token := ""
+	if planKind(plan) == PlanKindTRC20Transfer {
+		token = strings.TrimSpace(plan.ContractAddress)
+	}
 	return Prepared{
-		Owner:      strings.TrimSpace(plan.OwnerAddress),
-		To:         strings.TrimSpace(plan.ToAddress),
-		AmountSun:  strings.TrimSpace(plan.AmountSun),
-		TxID:       txID,
-		RawDataHex: rawHex,
+		Owner:         strings.TrimSpace(plan.OwnerAddress),
+		To:            strings.TrimSpace(plan.ToAddress),
+		AmountSun:     strings.TrimSpace(plan.AmountSun),
+		TokenContract: token,
+		TxID:          txID,
+		RawDataHex:    rawHex,
 		Inputs: []SigningInput{{
 			InputID:        NativeInputID,
 			Payload:        digest,

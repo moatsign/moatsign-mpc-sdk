@@ -1,0 +1,65 @@
+{
+  "api": "Client.DerivePublic",
+  "engine_id": "cardano_icarus",
+  "honesty": "DerivePublic process-state only; NOT matrix pass; NOT threshold sign/broadcast; Path A NOT Yoroi same-addr",
+  "matrix_axes": "pending_lab",
+  "negative": {
+    "case": "hardened role in payment path",
+    "error": "mpcsdk: invalid request: icarus: role/index must be soft",
+    "path": "m/1852'/1815'/0'/0'/0",
+    "rejected": true
+  },
+  "package": "P5-3",
+  "path_a": {
+    "addresses": [
+      {
+        "enterprise_address": "addr_test1vzymgq38mtk95jpl707fh3h5w2e26fsdm7x5hxvmesgjpucanuncf",
+        "network": "preprod",
+        "path": "m/1852'/1815'/0'/0/0",
+        "path_kind": "A_dealerless_dkg",
+        "payment_pub_hex": "424d121997de6bc694cab190c7f93491bc374df057776330dbaac7865360dfa5",
+        "profile": "cardano",
+        "wallet_id": "wallet/path-a"
+      },
+      {
+        "enterprise_address": "addr_test1vpvfevtd5tearhaanmwudtqg3z7vstx94wvzxkyn5z3rftgxxc34n",
+        "network": "preprod",
+        "path": "m/1852'/1815'/0'/1/0",
+        "path_kind": "A_dealerless_dkg",
+        "payment_pub_hex": "fa3766a42ceb289f98858721f86ed3ae8c1c48a2e8dfba6265cdf26c12a75bc6",
+        "profile": "cardano",
+        "wallet_id": "wallet/path-a"
+      }
+    ],
+    "note": "multi-node same xpub soft-derive; NOT mnemonic golden",
+    "path_kind": "A_dealerless_dkg",
+    "wallet_id": "wallet/path-a"
+  },
+  "path_b": {
+    "addresses": [
+      {
+        "enterprise_address": "addr_test1vqv7qlaucathxkwkc503ujw0rv9lfj2rkj96feyst2rs9eqqyas5r",
+        "network": "preprod",
+        "path": "m/1852'/1815'/0'/0/0",
+        "path_kind": "B_trusted_dealer_import",
+        "payment_pub_hex": "cc9809944150c00f3913cd2b103e9b42fe6243fc36a76f9eb800692e2bda3f2e",
+        "profile": "cardano",
+        "wallet_id": "wallet/path-b"
+      },
+      {
+        "enterprise_address": "addr_test1vrrm9z7w4yx5gz652kn2q238efvms6t0qelur9nlglun8ecywwyav",
+        "network": "preprod",
+        "path": "m/1852'/1815'/0'/1/0",
+        "path_kind": "B_trusted_dealer_import",
+        "payment_pub_hex": "84f7371fed8e97f28f6aa228a22d4f91e9565c8e17a913d59f2d55aa4e6e7889",
+        "profile": "cardano",
+        "wallet_id": "wallet/path-b"
+      }
+    ],
+    "cip0003_0_0_match": true,
+    "golden_ref": "P5-1 CIP-0003 / P5-2 path B",
+    "path_kind": "B_trusted_dealer_import",
+    "wallet_id": "wallet/path-b"
+  },
+  "schema": "moatsign.p5_3_derive_public.v1"
+}

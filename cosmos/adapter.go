@@ -9,7 +9,12 @@ import (
 
 // Prepare validates a frozen MsgSend plan and returns the SignDoc digest.
 func Prepare(plan TransferPlan) (Prepared, error) {
-	if err := ValidatePlan(plan); err != nil {
+	return PrepareFor(plan, Bech32HRP, NativeDenomUAtom)
+}
+
+// PrepareFor is HRP/denom-parameterized Prepare (celestia: celestia/utia).
+func PrepareFor(plan TransferPlan, wantHRP, denom string) (Prepared, error) {
+	if err := ValidatePlanFor(plan, wantHRP, denom); err != nil {
 		return Prepared{}, err
 	}
 	pub, err := parseSigningPubKey(plan.SigningPubKeyHex)
@@ -44,7 +49,12 @@ func Prepare(plan TransferPlan) (Prepared, error) {
 
 // Assemble attaches the matched signature and returns TxRaw protobuf bytes.
 func Assemble(plan TransferPlan, signatures []Signature) ([]byte, error) {
-	prepared, err := Prepare(plan)
+	return AssembleFor(plan, Bech32HRP, NativeDenomUAtom, signatures)
+}
+
+// AssembleFor is HRP/denom-parameterized Assemble.
+func AssembleFor(plan TransferPlan, wantHRP, denom string, signatures []Signature) ([]byte, error) {
+	prepared, err := PrepareFor(plan, wantHRP, denom)
 	if err != nil {
 		return nil, err
 	}
@@ -71,10 +81,15 @@ func Assemble(plan TransferPlan, signatures []Signature) ([]byte, error) {
 // VerifySigned checks that raw TxRaw hashes match the plan SignDoc digest
 // signature and that the plan sender binds to the signing pubkey.
 func VerifySigned(rawTx []byte, plan TransferPlan) error {
+	return VerifySignedFor(rawTx, plan, Bech32HRP, NativeDenomUAtom)
+}
+
+// VerifySignedFor is HRP/denom-parameterized VerifySigned.
+func VerifySignedFor(rawTx []byte, plan TransferPlan, wantHRP, denom string) error {
 	if len(rawTx) == 0 {
 		return fmt.Errorf("cosmos: empty raw transaction")
 	}
-	prepared, err := Prepare(plan)
+	prepared, err := PrepareFor(plan, wantHRP, denom)
 	if err != nil {
 		return err
 	}

@@ -59,6 +59,10 @@ func ValidatePlan(plan TransferPlan) error {
 	if sendMode == 0 {
 		return fmt.Errorf("ton: send_mode must be non-zero")
 	}
+	comment := strings.TrimSpace(plan.Comment)
+	if comment == "" {
+		return fmt.Errorf("ton: memo/comment required for shared_memo")
+	}
 	if strings.ContainsRune(plan.Comment, 0) {
 		return fmt.Errorf("ton: comment must not contain NUL")
 	}

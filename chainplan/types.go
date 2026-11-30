@@ -2,8 +2,9 @@ package chainplan
 
 // Algorithm identifiers matching nodeproc engines.
 const (
-	AlgorithmECDSA = "ecdsa"
-	AlgorithmFrost = "frost"
+	AlgorithmECDSA         = "ecdsa"
+	AlgorithmFrost         = "frost"
+	AlgorithmCardanoIcarus = "cardano_icarus" // P5; ≠ shared_memo frost, ≠ P3-E2 slip10
 )
 
 // Scheme identifiers persisted on accept.
@@ -50,12 +51,25 @@ const (
 	OccupancyEVMAccount    = "evm.account"
 	OccupancyBTCOutpoint   = "btc.outpoint"
 	OccupancyLTCOutpoint   = "ltc.outpoint"
+	OccupancyDashOutpoint  = "dash.outpoint"
+	OccupancyBCHOutpoint   = "bch.outpoint"
+	OccupancyDogeOutpoint  = "doge.outpoint"
+	OccupancyKaspaOutpoint = "kaspa.outpoint"
+	OccupancyCKBOutpoint   = "ckb.outpoint"
 	OccupancyTRONAccount   = "tron.account"
 	OccupancyXRPAccount    = "xrp.account"
-	OccupancyCosmosAccount = "cosmos.account"
-	OccupancySolanaAccount = "solana.account"
-	OccupancyTONAccount    = "ton.account"
-	OccupancySuiObject     = "sui.object"
+	OccupancyCosmosAccount   = "cosmos.account"
+	OccupancyCelestiaAccount = "celestia.account"
+	OccupancyFilecoinAccount = "filecoin.account"
+	OccupancyConfluxAccount  = "conflux.account"
+	OccupancySolanaAccount   = "solana.account"
+	OccupancyTONAccount      = "ton.account"
+	OccupancySuiObject       = "sui.object"
+	OccupancyAptosAccount    = "aptos.account"
+	OccupancyMovementAccount = "movement.account"
+	OccupancyNearAccessKey   = "near.access_key"
+	OccupancyStellarAccount  = "stellar.account"
+	OccupancyAlgorandAccount = "algorand.account"
 )
 
 // Adapter owns one chain family's frozen-plan contract.

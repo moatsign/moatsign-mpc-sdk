@@ -1,0 +1,72 @@
+{
+  "schema": "moatsign.p5_1_icarus_golden.v1",
+  "package": "P5-1",
+  "path_kind": "B_trusted_dealer_plaintext_root",
+  "honesty": "Path B CIP-0003 / trusted-dealer gold only; NOT Path-A DKG; NOT Yoroi claim for DKG; NOT matrix pass; NOT P3-E2 SLIP-0010",
+  "source": "CIP-0003 empty passphrase + signer TestIcarusCIP0003MasterAndEnterpriseDerive",
+  "bip32_module": "github.com/islishude/bip32/v2@v2.0.0",
+  "address_encoding": "cardano_bip32_ed25519_icarus",
+  "network": "preprod",
+  "network_id": 0,
+  "protocol_magic": 1,
+  "entropy_hex": "46e62370a138a182a498b8e2885bc032379ddf38",
+  "master_xprv_hex": "c065afd2832cd8b087c4d9ab7011f481ee1e0721e78ea5dd609f3ab3f156d245d176bd8fd4ec60b4731c3918a2a72a0226c0cd119ec35b47e4d55884667f552a23f7fdcd4a10c6cd2c7393ac61d877873e248f417634aa3d812af327ffe9d620",
+  "account_path": "m/1852'/1815'/0'",
+  "account_xpub_hex": "7f376415131590bf8cc88e8466fd24a6f95eebd6c2271d89cb51a81402618c9b332b13689518700be3c6d330d72490c42e8a98b7495889a27851e543319fb095",
+  "vectors": [
+    {
+      "group": "root",
+      "path": "m/1852'/1815'/0'/0/0",
+      "role": 0,
+      "index": 0,
+      "pub_hex": "cc9809944150c00f3913cd2b103e9b42fe6243fc36a76f9eb800692e2bda3f2e",
+      "address": "addr_test1vqv7qlaucathxkwkc503ujw0rv9lfj2rkj96feyst2rs9eqqyas5r",
+      "network": "preprod"
+    },
+    {
+      "group": "account_xpub",
+      "path": "m/1852'/1815'/0'/0/0",
+      "role": 0,
+      "index": 0,
+      "pub_hex": "cc9809944150c00f3913cd2b103e9b42fe6243fc36a76f9eb800692e2bda3f2e",
+      "address": "addr_test1vqv7qlaucathxkwkc503ujw0rv9lfj2rkj96feyst2rs9eqqyas5r",
+      "network": "preprod"
+    },
+    {
+      "group": "root",
+      "path": "m/1852'/1815'/0'/0/1",
+      "role": 0,
+      "index": 1,
+      "pub_hex": "c2e870d4d5f1dcdf3618607718453d03e5e8513a0641096eb0ced08e27e2949d",
+      "address": "addr_test1vq245684mdhpwzs0p37jz8pymn5g9v37rqjy78c59f06xacpm980l",
+      "network": "preprod"
+    },
+    {
+      "group": "account_xpub",
+      "path": "m/1852'/1815'/0'/0/1",
+      "role": 0,
+      "index": 1,
+      "pub_hex": "c2e870d4d5f1dcdf3618607718453d03e5e8513a0641096eb0ced08e27e2949d",
+      "address": "addr_test1vq245684mdhpwzs0p37jz8pymn5g9v37rqjy78c59f06xacpm980l",
+      "network": "preprod"
+    },
+    {
+      "group": "root",
+      "path": "m/1852'/1815'/0'/1/0",
+      "role": 1,
+      "index": 0,
+      "pub_hex": "84f7371fed8e97f28f6aa228a22d4f91e9565c8e17a913d59f2d55aa4e6e7889",
+      "address": "addr_test1vrrm9z7w4yx5gz652kn2q238efvms6t0qelur9nlglun8ecywwyav",
+      "network": "preprod"
+    },
+    {
+      "group": "account_xpub",
+      "path": "m/1852'/1815'/0'/1/0",
+      "role": 1,
+      "index": 0,
+      "pub_hex": "84f7371fed8e97f28f6aa228a22d4f91e9565c8e17a913d59f2d55aa4e6e7889",
+      "address": "addr_test1vrrm9z7w4yx5gz652kn2q238efvms6t0qelur9nlglun8ecywwyav",
+      "network": "preprod"
+    }
+  ]
+}

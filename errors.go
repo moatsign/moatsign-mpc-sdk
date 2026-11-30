@@ -4,8 +4,10 @@ import "errors"
 
 // Stable sentinel errors for the public client surface.
 var (
-	// ErrNotImplemented is returned by stubs whose node/MPC orchestration is
-	// not wired yet (CreateWallet, GetPublic, SubmitSign, Wait, etc.).
+	// ErrNotImplemented is returned for narrowly unwired client paths (for
+	// example DerivePublic when only a keyRef is supplied and parent material
+	// must be loaded from host storage). Host-backed CreateWallet/SubmitSign
+	// are not stubs: without a Host they return ErrInvalidRequest instead.
 	ErrNotImplemented = errors.New("mpcsdk: not implemented")
 
 	// ErrTenantRequired is returned when Open is called without TenantID.

@@ -15,16 +15,31 @@ const bech32Charset = "qpzry9x8gf2tvdw0s3jn54khce6mua7l"
 // AccAddressFromUncompressed derives a cosmos-prefixed account address from a
 // 65-byte uncompressed secp256k1 public key (0x04 || X || Y).
 func AccAddressFromUncompressed(uncompressed []byte) (string, error) {
+	return AccAddressFromUncompressedHRP(Bech32HRP, uncompressed)
+}
+
+// AccAddressFromUncompressedHRP is like AccAddressFromUncompressed with an
+// explicit Bech32 HRP (default cosmos; celestia for P1-D).
+func AccAddressFromUncompressedHRP(hrp string, uncompressed []byte) (string, error) {
 	pub, err := btcec.ParsePubKey(uncompressed)
 	if err != nil {
 		return "", fmt.Errorf("cosmos: parse pubkey: %w", err)
 	}
-	return AccAddressFromCompressed(pub.SerializeCompressed())
+	return AccAddressFromCompressedHRP(hrp, pub.SerializeCompressed())
 }
 
 // AccAddressFromCompressed hashes a compressed secp256k1 key (SHA-256 then
 // RIPEMD-160) and Bech32-encodes it with the Hub account prefix.
 func AccAddressFromCompressed(compressed []byte) (string, error) {
+	return AccAddressFromCompressedHRP(Bech32HRP, compressed)
+}
+
+// AccAddressFromCompressedHRP is like AccAddressFromCompressed with explicit HRP.
+func AccAddressFromCompressedHRP(hrp string, compressed []byte) (string, error) {
+	hrp = strings.TrimSpace(hrp)
+	if hrp == "" {
+		return "", fmt.Errorf("cosmos: empty bech32 hrp")
+	}
 	if len(compressed) != 33 {
 		return "", fmt.Errorf("cosmos: compressed pubkey len %d", len(compressed))
 	}
@@ -33,7 +48,53 @@ func AccAddressFromCompressed(compressed []byte) (string, error) {
 	if _, err := r.Write(sha[:]); err != nil {
 		return "", err
 	}
-	return encodeBech32(Bech32HRP, r.Sum(nil))
+	return encodeBech32(hrp, r.Sum(nil))
+}
+
+// HRPFromNetwork maps host/network labels to Bech32 HRP.
+// Empty / cosmos / hub / mainnet → "cosmos". Explicit "celestia" or "hrp:X" supported.
+func HRPFromNetwork(network string) string {
+	n := strings.ToLower(strings.TrimSpace(network))
+	switch {
+	case n == "" || n == "cosmos" || n == "hub" || n == "mainnet" || n == "cosmoshub" || n == "local-cosmoshub":
+		return Bech32HRP
+	case n == "celestia" || n == "mocha" || n == "arabica":
+		return Bech32HRPCelestia
+	case strings.HasPrefix(n, "hrp:"):
+		hrp := strings.TrimSpace(n[len("hrp:"):])
+		if hrp == "" {
+			return Bech32HRP
+		}
+		return hrp
+	default:
+		return Bech32HRP
+	}
+}
+
+// DecodeAccAddressHRP verifies checksum and an explicit expected HRP.
+func DecodeAccAddressHRP(addr, wantHRP string) ([]byte, error) {
+	a := strings.TrimSpace(addr)
+	if a == "" {
+		return nil, fmt.Errorf("cosmos: empty address")
+	}
+	if strings.HasPrefix(a, "0x") || strings.HasPrefix(a, "0X") {
+		return nil, fmt.Errorf("cosmos: must not use EVM 0x address")
+	}
+	hrp, data, err := decodeBech32(a)
+	if err != nil {
+		return nil, err
+	}
+	if hrp != strings.TrimSpace(wantHRP) {
+		return nil, fmt.Errorf("cosmos: unexpected hrp %q want %q", hrp, wantHRP)
+	}
+	program, err := convertBits(data, 5, 8, false)
+	if err != nil {
+		return nil, fmt.Errorf("cosmos: bech32 payload: %w", err)
+	}
+	if len(program) != 20 {
+		return nil, fmt.Errorf("cosmos: acc address program len %d", len(program))
+	}
+	return program, nil
 }
 
 // CompressedPubKeyHex returns uppercase hex of a compressed key from an
@@ -46,30 +107,9 @@ func CompressedPubKeyHex(uncompressed []byte) (string, error) {
 	return strings.ToUpper(hex.EncodeToString(pub.SerializeCompressed())), nil
 }
 
-// DecodeAccAddress verifies the checksum and Hub account prefix.
+// DecodeAccAddress verifies the checksum and Hub account prefix (cosmos).
 func DecodeAccAddress(addr string) ([]byte, error) {
-	a := strings.TrimSpace(addr)
-	if a == "" {
-		return nil, fmt.Errorf("cosmos: empty address")
-	}
-	if strings.HasPrefix(a, "0x") || strings.HasPrefix(a, "0X") {
-		return nil, fmt.Errorf("cosmos: must not use EVM 0x address")
-	}
-	hrp, data, err := decodeBech32(a)
-	if err != nil {
-		return nil, err
-	}
-	if hrp != Bech32HRP {
-		return nil, fmt.Errorf("cosmos: unexpected hrp %q", hrp)
-	}
-	program, err := convertBits(data, 5, 8, false)
-	if err != nil {
-		return nil, fmt.Errorf("cosmos: bech32 payload: %w", err)
-	}
-	if len(program) != 20 {
-		return nil, fmt.Errorf("cosmos: acc address program len %d", len(program))
-	}
-	return program, nil
+	return DecodeAccAddressHRP(addr, Bech32HRP)
 }
 
 func encodeBech32(hrp string, program []byte) (string, error) {

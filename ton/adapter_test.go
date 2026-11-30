@@ -29,6 +29,7 @@ func TestPrepareAssembleVerifySingleKey(t *testing.T) {
 		ValidUntil:       2_000_000_000,
 		SendMode:         sdkton.DefaultSendMode,
 		Bounce:           false,
+		Comment:          "smoke-test-memo",
 		IncludeStateInit: true,
 		SigningPubKeyHex: hex.EncodeToString(pub),
 	}
@@ -69,6 +70,7 @@ func TestPrepareRejectsPubKeyMismatch(t *testing.T) {
 		Seqno:            0,
 		ValidUntil:       2_000_000_000,
 		SendMode:         sdkton.DefaultSendMode,
+		Comment:          "smoke-test-memo",
 		IncludeStateInit: true,
 		SigningPubKeyHex: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
 	}

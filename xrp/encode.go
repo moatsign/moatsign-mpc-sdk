@@ -90,6 +90,11 @@ func paymentFields(plan PaymentPlan, signingPub, txnSig []byte) ([]stField, erro
 	if plan.LastLedgerSequence == 0 {
 		return nil, fmt.Errorf("xrp: last_ledger_sequence must be positive")
 	}
+	// Shared_memo MPC template (P1-A / §9.1): DestinationTag is mandatory for
+	// MoatSign deposit/withdraw plans. Missing or nil → Prepare rejects.
+	if plan.DestinationTag == nil {
+		return nil, fmt.Errorf("xrp: destinationTag required (shared_memo)")
+	}
 	accountID, err := DecodeClassicAccountID(plan.Account)
 	if err != nil {
 		return nil, fmt.Errorf("xrp payment Account: %w", err)
@@ -113,9 +118,7 @@ func paymentFields(plan PaymentPlan, signingPub, txnSig []byte) ([]stField, erro
 		{typeUInt16, 2, uint16BE(paymentTransactionType)}, // TransactionType
 		{typeUInt32, 2, uint32BE(tfFullyCanonicalSig)},     // Flags
 		{typeUInt32, 4, uint32BE(plan.Sequence)},           // Sequence
-	}
-	if plan.DestinationTag != nil {
-		fields = append(fields, stField{typeUInt32, 14, uint32BE(*plan.DestinationTag)})
+		{typeUInt32, 14, uint32BE(*plan.DestinationTag)},   // DestinationTag (required)
 	}
 	fields = append(fields,
 		stField{typeUInt32, 27, uint32BE(plan.LastLedgerSequence)}, // LastLedgerSequence

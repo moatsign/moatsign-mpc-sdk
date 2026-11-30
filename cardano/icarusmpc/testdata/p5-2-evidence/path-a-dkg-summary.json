@@ -1,0 +1,37 @@
+{
+  "account_xpub_hex": "1405a29067be956ed57bcf810f2750263591cc6fd8d4a16f2e81e125d8f98d7a6584014fd98312365327f7df65f9450421be0f2a23e6323f04e3d5618ba86363",
+  "chain_code_hex": "6584014fd98312365327f7df65f9450421be0f2a23e6323f04e3d5618ba86363",
+  "engine_id": "cardano_icarus",
+  "honesty": "Path A dealerless DKG: random account scalar + XOR chain code; NOT BIP39/Yoroi/signer same-entropy address; account_index is a wallet label only",
+  "keygen_session_id": "9a15cac5ec1515361a1185e705f43445fd236b0d3bbaa8e628a9d97bb756ab6f",
+  "keygen_transcript": "93f5ea6afb1c82ae4a4582e50f668c59c28772927a1179800093f4fe307a95fb",
+  "matrix_axes": "pending_lab",
+  "n": 3,
+  "not_yoroi_same_addr": true,
+  "package": "P5-2",
+  "parties_agree_xpub": true,
+  "path_kind": "A_dealerless_dkg",
+  "schema": "moatsign.p5_2_path_a.v1",
+  "share_schema": "cardano_icarus_account_share_v1",
+  "soft_derive_smoke": [
+    {
+      "role": 0,
+      "index": 0,
+      "path": "m/1852'/1815'/0'/0/0",
+      "pub_hex": "cab38822d148f8900fa79410518a92f97534261a1d6a32a76624f920690d28a7",
+      "address": "addr_test1vpdy7r4hcjueujg5fd0uur62mjadtx4260kp886rh7t628qzuq3mx",
+      "network": "preprod"
+    },
+    {
+      "role": 1,
+      "index": 0,
+      "path": "m/1852'/1815'/0'/1/0",
+      "pub_hex": "d335c0bfc87379c40f2f7270a3882766e1923b350978718ea22a138816ffb7f7",
+      "address": "addr_test1vzaypt5p0kual4f9r9p7p3yfezdeu0jh24aujas6lx70jjch9tljz",
+      "network": "preprod"
+    }
+  ],
+  "threshold": 2,
+  "tss_commit": "c48cf75a4334921198cec2306b04fd52a577f16a",
+  "tss_module": "github.com/islishude/tss"
+}

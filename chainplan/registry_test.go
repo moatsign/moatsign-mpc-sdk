@@ -20,9 +20,15 @@ func TestLookupProfiles(t *testing.T) {
 		{"ltc", "ltc", chainplan.AlgorithmECDSA, chainplan.SchemeSecp256k1},
 		{"tron", "tron", chainplan.AlgorithmECDSA, chainplan.SchemeSecp256k1},
 		{"xrp", "xrp", chainplan.AlgorithmECDSA, chainplan.SchemeSecp256k1},
+		{"xrpl", "xrp", chainplan.AlgorithmECDSA, chainplan.SchemeSecp256k1},
 		{"cosmos", "cosmos", chainplan.AlgorithmECDSA, chainplan.SchemeSecp256k1},
 		{"ton", "ton", chainplan.AlgorithmFrost, chainplan.SchemeEd25519},
 		{"sui", "sui", chainplan.AlgorithmFrost, chainplan.SchemeEd25519},
+		{"aptos", "aptos", chainplan.AlgorithmFrost, chainplan.SchemeEd25519},
+		{"movement", "movement", chainplan.AlgorithmFrost, chainplan.SchemeEd25519},
+		{"near", "near", chainplan.AlgorithmFrost, chainplan.SchemeEd25519},
+		{"cardano", "cardano", chainplan.AlgorithmCardanoIcarus, chainplan.SchemeEd25519},
+		{"cardano_icarus", "cardano", chainplan.AlgorithmCardanoIcarus, chainplan.SchemeEd25519},
 	}
 	for _, tc := range cases {
 		a, err := chainplan.Lookup(tc.profile)
@@ -65,9 +71,14 @@ func TestRecognizeDispatch(t *testing.T) {
 	}
 }
 
-func TestAllNineRegistered(t *testing.T) {
+func TestAllRegistered(t *testing.T) {
 	all := chainplan.Default().All()
-	if len(all) != 9 {
-		t.Fatalf("want 9 adapters, got %d", len(all))
+	if len(all) != 23 {
+		t.Fatalf("want 23 adapters, got %d", len(all))
+	}
+	for _, want := range []string{"dash", "bch", "doge", "kaspa", "ckb", "filecoin", "conflux_core", "celestia", "aptos", "movement", "near", "cardano"} {
+		if _, err := chainplan.Lookup(want); err != nil {
+			t.Fatalf("lookup %s: %v", want, err)
+		}
 	}
 }

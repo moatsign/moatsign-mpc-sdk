@@ -129,27 +129,28 @@ func TestDerivePublicUnsupportedProfile(t *testing.T) {
 	defer c.Close()
 	_, err = c.DerivePublic(context.Background(), mpcsdk.DerivePublicRequest{
 		ParentPub: parent, ChainCode: chain, Path: "0/0",
-		Profile: "dogecoin", Network: "mainnet",
+		Profile: "not-a-wallet-profile", Network: "mainnet",
 	})
 	if !errors.Is(err, mpcsdk.ErrInvalidRequest) {
 		t.Fatalf("got %v", err)
 	}
 }
 
-func TestDerivePublicFROSTProfilesNotDerivable(t *testing.T) {
+func TestDerivePublicSharedMemoFROSTStillNotDerivable(t *testing.T) {
+	// ton/stellar/algorand remain shared_memo — not path HD.
 	parent, chain := vectorAccount(t)
 	c, err := mpcsdk.Open(mpcsdk.Config{TenantID: "demo"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer c.Close()
-	for _, prof := range []string{"solana", "ton", "sui"} {
+	for _, prof := range []string{"ton", "stellar", "algorand"} {
 		_, err := c.DerivePublic(context.Background(), mpcsdk.DerivePublicRequest{
 			ParentPub: parent, ChainCode: chain, Path: "0/0",
 			Profile: prof, Network: "testnet",
 		})
 		if !errors.Is(err, mpcsdk.ErrNotDerivable) {
-			t.Fatalf("%s: got %v", prof, err)
+			t.Fatalf("%s: got %v want ErrNotDerivable", prof, err)
 		}
 	}
 }

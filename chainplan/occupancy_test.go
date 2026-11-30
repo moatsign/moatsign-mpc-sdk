@@ -7,10 +7,12 @@ import (
 
 	"github.com/moatsign/moatsign-mpc-sdk/btc"
 	"github.com/moatsign/moatsign-mpc-sdk/chainplan"
+	"github.com/moatsign/moatsign-mpc-sdk/cosmos"
 	"github.com/moatsign/moatsign-mpc-sdk/evm"
 	"github.com/moatsign/moatsign-mpc-sdk/ltc"
 	"github.com/moatsign/moatsign-mpc-sdk/solana"
 	"github.com/moatsign/moatsign-mpc-sdk/sui"
+	"github.com/moatsign/moatsign-mpc-sdk/xrp"
 )
 
 func TestOccupancyKeysFamilies(t *testing.T) {
@@ -90,6 +92,27 @@ func TestOccupancyKeysFamilies(t *testing.T) {
 	occs2, err := suiA.OccupancyKeys(body2)
 	if err != nil || occs2[0].Identity != occs[0].Identity {
 		t.Fatalf("sui version bypass: %v vs %v err=%v", occs, occs2, err)
+	}
+
+	tag := uint32(42)
+	xrpA, _ := chainplan.Lookup("xrpl")
+	xrpBody, _ := json.Marshal(xrp.PaymentPlan{
+		Network: xrp.NetworkStandalone, Account: "rN7n7otQDd6FczFgLdSqtcsAUxDkw6fzRH",
+		DestinationTag: &tag,
+	})
+	occs, err = xrpA.OccupancyKeys(xrpBody)
+	if err != nil || len(occs) != 1 || !strings.Contains(occs[0].Identity, "destination_tag:42") {
+		t.Fatalf("xrp occupancy: %+v %v", occs, err)
+	}
+
+	cosmosA, _ := chainplan.Lookup("cosmos")
+	cosmosBody, _ := json.Marshal(cosmos.TransferPlan{
+		ChainID: "local-cosmoshub", FromAddress: "cosmos1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqnrql8a",
+		Memo: "deposit-9",
+	})
+	occs, err = cosmosA.OccupancyKeys(cosmosBody)
+	if err != nil || len(occs) != 1 || !strings.Contains(occs[0].Identity, "memo:deposit-9") {
+		t.Fatalf("cosmos occupancy: %+v %v", occs, err)
 	}
 }
 

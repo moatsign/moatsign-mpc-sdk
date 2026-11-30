@@ -2,12 +2,16 @@ package mpcsdk
 
 import (
 	"context"
+	"crypto/rand"
 	"encoding/hex"
 	"fmt"
 
+	"github.com/islishude/bip32/v2/bip32ed25519"
+	"github.com/moatsign/moatsign-mpc-sdk/cardano/icarus"
 	"github.com/moatsign/moatsign-mpc-sdk/chainplan"
 	"github.com/moatsign/moatsign-mpc-sdk/internal/hd"
 	"github.com/moatsign/moatsign-mpc-sdk/protocol"
+	"github.com/moatsign/moatsign-mpc-sdk/slip10mpc"
 )
 
 // CreateWallet starts DKG across members. Replays use the existing host operation.
@@ -38,29 +42,48 @@ func (c *Client) GetPublic(ctx context.Context, req GetPublicRequest) (*PublicKe
 	return c.host.GetPublic(ctx, req)
 }
 
-// DerivePublic performs offline non-hardened secp256k1 public CKD via internal/hd
-// when ParentPub and ChainCode are provided, then encodes the child address with
-// the chainplan adapter for Profile and Network. FROST (Ed25519) profiles return
-// ErrNotDerivable. Looking up a parent keyRef from host storage is not implemented.
+// slip10FrostProfiles are P3-E2 path-HD chains (DerivePublic must succeed).
+var slip10FrostProfiles = map[string]struct{}{
+	"solana": {}, "sui": {}, "aptos": {}, "movement": {}, "near": {},
+}
+
+// DerivePublic performs offline derive then encodes the child address.
+//
+// secp256k1 ECDSA: non-hardened BIP32 public CKD (ParentPub+ChainCode).
+// FROST slip10 five chains: threshold SLIP-0010 DeriveSession from
+// Slip10RootShares (engine A); never accepts a naked full root from Host.
+// Cardano Icarus (P5-3): account XPub soft Derive(role).Derive(index) only —
+// never long-lived full XPrv assembly for address derivation.
+// Other FROST profiles (ton/stellar/algorand) remain ErrNotDerivable.
 func (c *Client) DerivePublic(ctx context.Context, req DerivePublicRequest) (*DerivedPublic, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	if len(req.ParentPub) == 0 || len(req.ChainCode) == 0 {
-		return nil, fmt.Errorf("%w: parent_pub and chain_code required for offline derive (keyRef lookup not implemented)", ErrNotImplemented)
-	}
 	if req.Path == "" {
 		return nil, fmt.Errorf("%w: path required", ErrInvalidRequest)
-	}
-	child, err := hd.DerivePublic(req.ParentPub, req.ChainCode, req.Path)
-	if err != nil {
-		return nil, fmt.Errorf("%w: %v", ErrInvalidRequest, err)
 	}
 	profile := req.Profile
 	if profile == "" {
 		profile = "evm"
 	}
 	adapter, err := chainplan.Lookup(profile)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %v", ErrInvalidRequest, err)
+	}
+
+	// Cardano before slip10 / ECDSA — must not fall through to ErrNotDerivable silently.
+	if adapter.Name() == "cardano" || adapter.Algorithm() == chainplan.AlgorithmCardanoIcarus {
+		return c.derivePublicCardano(req, adapter)
+	}
+
+	if _, ok := slip10FrostProfiles[adapter.Name()]; ok {
+		return c.derivePublicSlip10(req, adapter)
+	}
+
+	if len(req.ParentPub) == 0 || len(req.ChainCode) == 0 {
+		return nil, fmt.Errorf("%w: parent_pub and chain_code required for offline derive (keyRef lookup not implemented)", ErrNotImplemented)
+	}
+	child, err := hd.DerivePublic(req.ParentPub, req.ChainCode, req.Path)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %v", ErrInvalidRequest, err)
 	}
@@ -82,6 +105,102 @@ func (c *Client) DerivePublic(ctx context.Context, req DerivePublicRequest) (*De
 		ChildKeyRef:  childRef,
 		Path:         child.Path,
 		PublicKey:    append([]byte(nil), child.Uncompressed...),
+		Address:      addr,
+		Profile:      adapter.Name(),
+		Network:      req.Network,
+	}, nil
+}
+
+func (c *Client) derivePublicCardano(req DerivePublicRequest, adapter chainplan.Adapter) (*DerivedPublic, error) {
+	if len(req.ParentPub) != 32 || len(req.ChainCode) != 32 {
+		return nil, fmt.Errorf("%w: cardano requires 32-byte account pub + 32-byte chain code (account XPub; no full XPrv)", ErrInvalidRequest)
+	}
+	account, role, index, err := icarus.ParseAbsolutePaymentPath(req.Path)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %v", ErrInvalidRequest, err)
+	}
+	if req.CardanoAccount != nil && *req.CardanoAccount != account {
+		return nil, fmt.Errorf("%w: path account %d does not match wallet-bound account %d", ErrInvalidRequest, account, *req.CardanoAccount)
+	}
+	xpubRaw := append(append([]byte(nil), req.ParentPub...), req.ChainCode...)
+	xpub, err := bip32ed25519.NewXPubFromBytes(xpubRaw)
+	if err != nil {
+		return nil, fmt.Errorf("%w: account xpub: %v", ErrInvalidRequest, err)
+	}
+	// Soft derive only — never MasterFromXPrv / long-lived XPrv for address out.
+	child, err := icarus.SoftDerivePaymentFromAccountXPub(xpub, role, index)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %v", ErrInvalidRequest, err)
+	}
+	pub, err := icarus.PaymentPubFromXPub(child)
+	if err != nil {
+		return nil, err
+	}
+	addr, err := adapter.Address(pub, req.Network)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %v", ErrInvalidRequest, err)
+	}
+	wallet := req.WalletID
+	if wallet == "" {
+		wallet = req.ParentKeyRef
+	}
+	childRef := wallet
+	if childRef != "" {
+		childRef = childRef + "/" + req.Path
+	} else {
+		childRef = "cardano/" + req.Path
+	}
+	return &DerivedPublic{
+		ParentKeyRef: wallet,
+		ChildKeyRef:  childRef,
+		Path:         req.Path,
+		PublicKey:    append([]byte(nil), pub...),
+		Address:      addr,
+		Profile:      adapter.Name(),
+		Network:      req.Network,
+	}, nil
+}
+
+func (c *Client) derivePublicSlip10(req DerivePublicRequest, adapter chainplan.Adapter) (*DerivedPublic, error) {
+	if len(req.Slip10RootShares) == 0 {
+		return nil, fmt.Errorf("%w: slip10 root shares required for profile %q (P3-E2)", ErrInvalidRequest, adapter.Name())
+	}
+	th := req.Slip10Threshold
+	if th == 0 {
+		th = 2
+	}
+	sid := req.Slip10DeriveSessionID
+	if sid == "" {
+		var b [8]byte
+		_, _ = rand.Read(b[:])
+		sid = "derive-" + hex.EncodeToString(b[:])
+	}
+	shares := make([]slip10mpc.RootShare, len(req.Slip10RootShares))
+	for i, s := range req.Slip10RootShares {
+		shares[i] = slip10mpc.RootShare{Index: s.Index, Data: append([]byte(nil), s.Data...)}
+	}
+	res, err := slip10mpc.DeriveSession(sid, shares, th, req.Path)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %v", ErrInvalidRequest, err)
+	}
+	// Zero child seed in DerivePublic path — address/pubkey only (sign wrap is separate).
+	slip10mpc.ZeroBytes(res.ChildSeed)
+
+	addr, err := adapter.Address(res.PublicKey, req.Network)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %v", ErrInvalidRequest, err)
+	}
+	childRef := req.ParentKeyRef
+	if childRef != "" {
+		childRef = childRef + "/" + req.Path
+	} else {
+		childRef = "slip10/" + adapter.Name() + "/" + req.Path
+	}
+	return &DerivedPublic{
+		ParentKeyRef: req.ParentKeyRef,
+		ChildKeyRef:  childRef,
+		Path:         req.Path,
+		PublicKey:    append([]byte(nil), res.PublicKey...),
 		Address:      addr,
 		Profile:      adapter.Name(),
 		Network:      req.Network,

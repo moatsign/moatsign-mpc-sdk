@@ -11,8 +11,21 @@ import (
 // MemoTextMaxLen limits memo text in bytes.
 const MemoTextMaxLen = 256
 
-// ValidatePlan checks frozen MsgSend fields offline.
+// ValidatePlan checks frozen MsgSend fields offline for Hub cosmos
+// (HRP=cosmos, denom=uatom).
 func ValidatePlan(plan TransferPlan) error {
+	return ValidatePlanFor(plan, Bech32HRP, NativeDenomUAtom)
+}
+
+// ValidatePlanFor is HRP/denom-parameterized validation for cosmos-family
+// chains (celestia uses HRP=celestia + denom=utia). Wrong HRP (e.g. cosmos1
+// when wantHRP=celestia) is rejected.
+func ValidatePlanFor(plan TransferPlan, wantHRP, denom string) error {
+	wantHRP = strings.TrimSpace(wantHRP)
+	denom = strings.TrimSpace(denom)
+	if wantHRP == "" || denom == "" {
+		return fmt.Errorf("cosmos: ValidatePlanFor requires hrp and denom")
+	}
 	if err := requireExact("chainId", plan.ChainID); err != nil {
 		return err
 	}
@@ -30,10 +43,10 @@ func ValidatePlan(plan TransferPlan) error {
 	}
 	from := strings.TrimSpace(plan.FromAddress)
 	to := strings.TrimSpace(plan.ToAddress)
-	if _, err := DecodeAccAddress(from); err != nil {
+	if _, err := DecodeAccAddressHRP(from, wantHRP); err != nil {
 		return fmt.Errorf("cosmos: fromAddress: %w", err)
 	}
-	if _, err := DecodeAccAddress(to); err != nil {
+	if _, err := DecodeAccAddressHRP(to, wantHRP); err != nil {
 		return fmt.Errorf("cosmos: toAddress: %w", err)
 	}
 	if from != plan.FromAddress || to != plan.ToAddress {
@@ -46,15 +59,15 @@ func ValidatePlan(plan TransferPlan) error {
 	if err != nil {
 		return err
 	}
-	derived, err := AccAddressFromCompressed(pub)
+	derived, err := AccAddressFromCompressedHRP(wantHRP, pub)
 	if err != nil {
 		return fmt.Errorf("cosmos: signingPubKeyHex: %w", err)
 	}
 	if derived != from {
 		return fmt.Errorf("cosmos: signingPubKeyHex does not match fromAddress")
 	}
-	if strings.TrimSpace(plan.Denom) != NativeDenomUAtom {
-		return fmt.Errorf("cosmos: denom %q want %s", plan.Denom, NativeDenomUAtom)
+	if strings.TrimSpace(plan.Denom) != denom {
+		return fmt.Errorf("cosmos: denom %q want %s", plan.Denom, denom)
 	}
 	if plan.FeeDenom != plan.Denom {
 		return fmt.Errorf("cosmos: feeDenom must match denom")
@@ -73,13 +86,16 @@ func ValidatePlan(plan TransferPlan) error {
 			return err
 		}
 	}
-	if plan.Memo != "" {
-		if strings.TrimSpace(plan.Memo) != plan.Memo {
-			return fmt.Errorf("cosmos: memo must not have leading/trailing space")
-		}
-		if err := validateMemoText(plan.Memo); err != nil {
-			return fmt.Errorf("cosmos: memo: %w", err)
-		}
+	// Shared_memo MPC template (P1-A / §9.1): memo is mandatory for Hub shared
+	// deposit identification. Empty / whitespace-only → Prepare rejects.
+	if strings.TrimSpace(plan.Memo) == "" {
+		return fmt.Errorf("cosmos: memo required (shared_memo)")
+	}
+	if strings.TrimSpace(plan.Memo) != plan.Memo {
+		return fmt.Errorf("cosmos: memo must not have leading/trailing space")
+	}
+	if err := validateMemoText(plan.Memo); err != nil {
+		return fmt.Errorf("cosmos: memo: %w", err)
 	}
 	return nil
 }

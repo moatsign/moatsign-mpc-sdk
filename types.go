@@ -21,17 +21,18 @@ type Config struct {
 	// Environment is the deployment environment (for example "local").
 	Environment protocol.Environment
 
-	// IdentityPath is optional; when set, Open loads or creates a coordinator
-	// libp2p identity for future node dialing. Unused by current stubs beyond
-	// validation that the file can be created/read.
+	// IdentityPath is optional; when set, callers may load or create a
+	// coordinator libp2p identity for node dialing (Host implementations).
 	IdentityPath string
 
 	// ListenAddrs are optional libp2p listen multiaddrs for the coordinator.
-	// When empty, Open does not start a host (orchestration stubs only).
+	// When empty, the SDK client itself does not start a libp2p host; the
+	// application-supplied Host owns networking.
 	ListenAddrs []string
 }
 
 // Host is provided by the application. QueryOperation must be side-effect free.
+// Optional R-X-2 capabilities: HostInspector + HostPolicy (see inspect_policy.go).
 type Host interface {
 	Scope() (protocol.TenantID, protocol.Environment)
 	CreateWallet(context.Context, CreateWalletRequest) (*WalletInfo, error)
@@ -81,15 +82,36 @@ type PublicKeyInfo struct {
 	Network   string
 }
 
-// DerivePublicRequest performs offline non-hardened public CKD.
-// ParentPub + ChainCode are required for the stub to derive without a node.
+// Slip10RootShare is one threshold share of a 64-byte SLIP-0010 root (P3-E2).
+type Slip10RootShare struct {
+	Index int
+	Data  []byte
+}
+
+// DerivePublicRequest performs offline derive.
+// ECDSA: ParentPub + ChainCode + non-hardened path (e.g. "0/0").
+// FROST slip10 chains (solana/sui/aptos/movement/near): Slip10RootShares +
+// Slip10Threshold + hardened path m/44'/…' (P3-E2 distributed CKD).
+// Cardano Icarus (P5-3): ParentPub(32)+ChainCode(32)=account XPub; Path =
+// m/1852'/1815'/{account}'/{role}/{index}; WalletID optional (=ParentKeyRef).
 type DerivePublicRequest struct {
 	ParentKeyRef string
-	ParentPub    []byte // 33-byte compressed or 65-byte uncompressed SEC1
+	ParentPub    []byte // ECDSA SEC1, or Cardano 32-byte account payment pub
 	ChainCode    []byte // 32 bytes
-	Path         string // e.g. "0/0"
+	Path         string // e.g. "0/0" or "m/44'/501'/0'/0'/0'" or CIP-1852
 	Profile      string
 	Network      string
+
+	// WalletID is the product wallet handle (Cardano); defaults to ParentKeyRef.
+	WalletID string
+	// CardanoAccount binds the hardened account index in Path (label for Path A).
+	// If Path's account' differs, DerivePublic fails (no silent remap).
+	CardanoAccount *uint32
+
+	// P3-E2: threshold shares of SLIP-0010 root (Host never holds full seed).
+	Slip10RootShares      []Slip10RootShare
+	Slip10Threshold       int
+	Slip10DeriveSessionID string // optional; defaults generated
 }
 
 // DerivedPublic is the result of DerivePublic.

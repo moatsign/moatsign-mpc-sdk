@@ -1,0 +1,335 @@
+{
+  "count": 66,
+  "networks": [
+    {
+      "code": "apechain",
+      "evm_chain_id": 33139,
+      "evm_chain_id_str": "33139"
+    },
+    {
+      "code": "arbitrum",
+      "evm_chain_id": 42161,
+      "evm_chain_id_str": "42161"
+    },
+    {
+      "code": "arc",
+      "evm_chain_id": 5042,
+      "evm_chain_id_str": "5042"
+    },
+    {
+      "code": "avalanche",
+      "evm_chain_id": 43114,
+      "evm_chain_id_str": "43114"
+    },
+    {
+      "code": "base",
+      "evm_chain_id": 8453,
+      "evm_chain_id_str": "8453"
+    },
+    {
+      "code": "berachain",
+      "evm_chain_id": 80094,
+      "evm_chain_id_str": "80094"
+    },
+    {
+      "code": "bnb",
+      "evm_chain_id": 56,
+      "evm_chain_id_str": "56"
+    },
+    {
+      "code": "bob",
+      "evm_chain_id": 60808,
+      "evm_chain_id_str": "60808"
+    },
+    {
+      "code": "boba",
+      "evm_chain_id": 288,
+      "evm_chain_id_str": "288"
+    },
+    {
+      "code": "celo",
+      "evm_chain_id": 42220,
+      "evm_chain_id_str": "42220"
+    },
+    {
+      "code": "chiliz",
+      "evm_chain_id": 88888,
+      "evm_chain_id_str": "88888"
+    },
+    {
+      "code": "codex",
+      "evm_chain_id": 81224,
+      "evm_chain_id_str": "81224"
+    },
+    {
+      "code": "conflux_evm",
+      "evm_chain_id": 1030,
+      "evm_chain_id_str": "1030"
+    },
+    {
+      "code": "cronos",
+      "evm_chain_id": 25,
+      "evm_chain_id_str": "25"
+    },
+    {
+      "code": "etc",
+      "evm_chain_id": 61,
+      "evm_chain_id_str": "61"
+    },
+    {
+      "code": "ethereum",
+      "evm_chain_id": 1,
+      "evm_chain_id_str": "1"
+    },
+    {
+      "code": "etherlink",
+      "evm_chain_id": 42793,
+      "evm_chain_id_str": "42793"
+    },
+    {
+      "code": "flare",
+      "evm_chain_id": 14,
+      "evm_chain_id_str": "14"
+    },
+    {
+      "code": "fraxtal",
+      "evm_chain_id": 252,
+      "evm_chain_id_str": "252"
+    },
+    {
+      "code": "fuse",
+      "evm_chain_id": 122,
+      "evm_chain_id_str": "122"
+    },
+    {
+      "code": "gnosis",
+      "evm_chain_id": 100,
+      "evm_chain_id_str": "100"
+    },
+    {
+      "code": "gravity",
+      "evm_chain_id": 127001,
+      "evm_chain_id_str": "127001"
+    },
+    {
+      "code": "haqq",
+      "evm_chain_id": 11235,
+      "evm_chain_id_str": "11235"
+    },
+    {
+      "code": "hela",
+      "evm_chain_id": 8668,
+      "evm_chain_id_str": "8668"
+    },
+    {
+      "code": "hpp",
+      "evm_chain_id": 190415,
+      "evm_chain_id_str": "190415"
+    },
+    {
+      "code": "immutable",
+      "evm_chain_id": 13371,
+      "evm_chain_id_str": "13371"
+    },
+    {
+      "code": "ink",
+      "evm_chain_id": 57073,
+      "evm_chain_id_str": "57073"
+    },
+    {
+      "code": "jovay",
+      "evm_chain_id": 5734951,
+      "evm_chain_id_str": "5734951"
+    },
+    {
+      "code": "kaia",
+      "evm_chain_id": 8217,
+      "evm_chain_id_str": "8217"
+    },
+    {
+      "code": "katana",
+      "evm_chain_id": 747474,
+      "evm_chain_id_str": "747474"
+    },
+    {
+      "code": "kava",
+      "evm_chain_id": 2222,
+      "evm_chain_id_str": "2222"
+    },
+    {
+      "code": "linea",
+      "evm_chain_id": 59144,
+      "evm_chain_id_str": "59144"
+    },
+    {
+      "code": "manta",
+      "evm_chain_id": 169,
+      "evm_chain_id_str": "169"
+    },
+    {
+      "code": "mantle",
+      "evm_chain_id": 5000,
+      "evm_chain_id_str": "5000"
+    },
+    {
+      "code": "mantra",
+      "evm_chain_id": 5888,
+      "evm_chain_id_str": "5888"
+    },
+    {
+      "code": "megaeth",
+      "evm_chain_id": 4326,
+      "evm_chain_id_str": "4326"
+    },
+    {
+      "code": "metal",
+      "evm_chain_id": 1750,
+      "evm_chain_id_str": "1750"
+    },
+    {
+      "code": "metis",
+      "evm_chain_id": 1088,
+      "evm_chain_id_str": "1088"
+    },
+    {
+      "code": "mode",
+      "evm_chain_id": 34443,
+      "evm_chain_id_str": "34443"
+    },
+    {
+      "code": "monad",
+      "evm_chain_id": 143,
+      "evm_chain_id_str": "143"
+    },
+    {
+      "code": "morph",
+      "evm_chain_id": 2818,
+      "evm_chain_id_str": "2818"
+    },
+    {
+      "code": "opbnb",
+      "evm_chain_id": 204,
+      "evm_chain_id_str": "204"
+    },
+    {
+      "code": "optimism",
+      "evm_chain_id": 10,
+      "evm_chain_id_str": "10"
+    },
+    {
+      "code": "orderly",
+      "evm_chain_id": 291,
+      "evm_chain_id_str": "291"
+    },
+    {
+      "code": "plasma",
+      "evm_chain_id": 9745,
+      "evm_chain_id_str": "9745"
+    },
+    {
+      "code": "plume",
+      "evm_chain_id": 98866,
+      "evm_chain_id_str": "98866"
+    },
+    {
+      "code": "polygon",
+      "evm_chain_id": 137,
+      "evm_chain_id_str": "137"
+    },
+    {
+      "code": "pulsechain",
+      "evm_chain_id": 369,
+      "evm_chain_id_str": "369"
+    },
+    {
+      "code": "robinhood",
+      "evm_chain_id": 4663,
+      "evm_chain_id_str": "4663"
+    },
+    {
+      "code": "ronin",
+      "evm_chain_id": 2020,
+      "evm_chain_id_str": "2020"
+    },
+    {
+      "code": "sei",
+      "evm_chain_id": 1329,
+      "evm_chain_id_str": "1329"
+    },
+    {
+      "code": "settlus",
+      "evm_chain_id": 5371,
+      "evm_chain_id_str": "5371"
+    },
+    {
+      "code": "shape",
+      "evm_chain_id": 360,
+      "evm_chain_id_str": "360"
+    },
+    {
+      "code": "soneium",
+      "evm_chain_id": 1868,
+      "evm_chain_id_str": "1868"
+    },
+    {
+      "code": "sonic",
+      "evm_chain_id": 146,
+      "evm_chain_id_str": "146"
+    },
+    {
+      "code": "story",
+      "evm_chain_id": 1514,
+      "evm_chain_id_str": "1514"
+    },
+    {
+      "code": "taiko",
+      "evm_chain_id": 167000,
+      "evm_chain_id_str": "167000"
+    },
+    {
+      "code": "telos",
+      "evm_chain_id": 40,
+      "evm_chain_id_str": "40"
+    },
+    {
+      "code": "unichain",
+      "evm_chain_id": 130,
+      "evm_chain_id_str": "130"
+    },
+    {
+      "code": "worldchain",
+      "evm_chain_id": 480,
+      "evm_chain_id_str": "480"
+    },
+    {
+      "code": "xdc",
+      "evm_chain_id": 50,
+      "evm_chain_id_str": "50"
+    },
+    {
+      "code": "xlayer",
+      "evm_chain_id": 196,
+      "evm_chain_id_str": "196"
+    },
+    {
+      "code": "zerog",
+      "evm_chain_id": 16661,
+      "evm_chain_id_str": "16661"
+    },
+    {
+      "code": "zircuit",
+      "evm_chain_id": 48900,
+      "evm_chain_id_str": "48900"
+    },
+    {
+      "code": "zksync",
+      "evm_chain_id": 324,
+      "evm_chain_id_str": "324"
+    },
+    {
+      "code": "zora",
+      "evm_chain_id": 7777777,
+      "evm_chain_id_str": "7777777"
+    }
+  ]
+}
