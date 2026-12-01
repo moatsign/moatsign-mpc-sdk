@@ -5,19 +5,20 @@ import (
 	"strings"
 )
 
-// utxoOutpoint is a spendable previous output referenced by a P2WPKH-style plan.
+// utxoOutpoint is a spendable previous output referenced by a UTXO-style plan.
 type utxoOutpoint struct {
 	TxID string
 	Vout uint32
 }
 
-// p2wpkhUTXOAdapter is the shared Adapter skeleton for btc/ltc-style P2WPKH families.
-// Family packages differ only via the injected hooks; behavior stays per-family.
-type p2wpkhUTXOAdapter struct {
+// utxoSpendAdapter is the shared Adapter skeleton for btc/ltc/dash/doge/bch-style families.
+// Family packages differ only via the injected hooks; address equality may be folded or exact.
+type utxoSpendAdapter struct {
 	name          string
 	profiles      []string
 	bindFamily    string
 	occupancyKind string
+	foldAddresses bool
 
 	recognizeOK func(body []byte) bool
 	prepare     func(body []byte) ([]Input, error)
@@ -28,35 +29,35 @@ type p2wpkhUTXOAdapter struct {
 	outpoints   func(body []byte) (network string, ops []utxoOutpoint, err error)
 }
 
-func (a p2wpkhUTXOAdapter) Name() string       { return a.name }
-func (a p2wpkhUTXOAdapter) Profiles() []string { return append([]string(nil), a.profiles...) }
-func (a p2wpkhUTXOAdapter) Algorithm() string  { return AlgorithmECDSA }
-func (a p2wpkhUTXOAdapter) Scheme() string     { return SchemeSecp256k1 }
+func (a utxoSpendAdapter) Name() string       { return a.name }
+func (a utxoSpendAdapter) Profiles() []string { return append([]string(nil), a.profiles...) }
+func (a utxoSpendAdapter) Algorithm() string  { return AlgorithmECDSA }
+func (a utxoSpendAdapter) Scheme() string     { return SchemeSecp256k1 }
 
-func (a p2wpkhUTXOAdapter) Recognize(body []byte) bool {
+func (a utxoSpendAdapter) Recognize(body []byte) bool {
 	if a.recognizeOK == nil {
 		return false
 	}
 	return a.recognizeOK(body)
 }
 
-func (a p2wpkhUTXOAdapter) Prepare(body []byte) ([]Input, error) {
+func (a utxoSpendAdapter) Prepare(body []byte) ([]Input, error) {
 	return a.prepare(body)
 }
 
-func (a p2wpkhUTXOAdapter) Assemble(body []byte, sigs []Signature) ([]byte, error) {
+func (a utxoSpendAdapter) Assemble(body []byte, sigs []Signature) ([]byte, error) {
 	return a.assemble(body, sigs)
 }
 
-func (a p2wpkhUTXOAdapter) VerifySigned(raw, body []byte) error {
+func (a utxoSpendAdapter) VerifySigned(raw, body []byte) error {
 	return a.verify(raw, body)
 }
 
-func (a p2wpkhUTXOAdapter) Address(pub []byte, network string) (string, error) {
+func (a utxoSpendAdapter) Address(pub []byte, network string) (string, error) {
 	return a.address(pub, network)
 }
 
-func (a p2wpkhUTXOAdapter) BindNetwork(hostNetwork, _ string, body []byte) error {
+func (a utxoSpendAdapter) BindNetwork(hostNetwork, _ string, body []byte) error {
 	net, err := a.planNetwork(body)
 	if err != nil {
 		return err
@@ -64,7 +65,7 @@ func (a p2wpkhUTXOAdapter) BindNetwork(hostNetwork, _ string, body []byte) error
 	return matchUTXONetwork(a.bindFamily, hostNetwork, net)
 }
 
-func (a p2wpkhUTXOAdapter) OccupancyKeys(body []byte) ([]Occupancy, error) {
+func (a utxoSpendAdapter) OccupancyKeys(body []byte) ([]Occupancy, error) {
 	net, ops, err := a.outpoints(body)
 	if err != nil {
 		return nil, err
@@ -89,10 +90,13 @@ func (a p2wpkhUTXOAdapter) OccupancyKeys(body []byte) ([]Occupancy, error) {
 	return out, nil
 }
 
-func (a p2wpkhUTXOAdapter) AddressesEqual(x, y, _ string) bool {
+func (a utxoSpendAdapter) AddressesEqual(x, y, _ string) bool {
 	x, y = strings.TrimSpace(x), strings.TrimSpace(y)
 	if x == "" || y == "" {
 		return false
 	}
-	return strings.EqualFold(x, y)
+	if a.foldAddresses {
+		return strings.EqualFold(x, y)
+	}
+	return x == y
 }

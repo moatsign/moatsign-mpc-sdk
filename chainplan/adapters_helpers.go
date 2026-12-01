@@ -5,7 +5,10 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/moatsign/moatsign-mpc-sdk/bch"
 	"github.com/moatsign/moatsign-mpc-sdk/btc"
+	"github.com/moatsign/moatsign-mpc-sdk/dash"
+	"github.com/moatsign/moatsign-mpc-sdk/doge"
 	"github.com/moatsign/moatsign-mpc-sdk/evm"
 	"github.com/moatsign/moatsign-mpc-sdk/ltc"
 )
@@ -60,6 +63,54 @@ func toLTCSigs(sigs []Signature) []ltc.Signature {
 	out := make([]ltc.Signature, len(sigs))
 	for i, s := range sigs {
 		out[i] = ltc.Signature{InputID: s.InputID, Sig: s.Sig}
+	}
+	return out
+}
+
+func mapDashInputs(in []dash.SigningInput) []Input {
+	out := make([]Input, len(in))
+	for i, s := range in {
+		out[i] = Input{InputID: s.InputID, Payload: s.Payload, ExpectedSender: s.ExpectedSender, Path: s.Path, Scheme: s.Scheme, PayloadKind: s.PayloadKind}
+	}
+	return out
+}
+
+func toDashSigs(sigs []Signature) []dash.Signature {
+	out := make([]dash.Signature, len(sigs))
+	for i, s := range sigs {
+		out[i] = dash.Signature{InputID: s.InputID, Sig: s.Sig}
+	}
+	return out
+}
+
+func mapDogeInputs(in []doge.SigningInput) []Input {
+	out := make([]Input, len(in))
+	for i, s := range in {
+		out[i] = Input{InputID: s.InputID, Payload: s.Payload, ExpectedSender: s.ExpectedSender, Path: s.Path, Scheme: s.Scheme, PayloadKind: s.PayloadKind}
+	}
+	return out
+}
+
+func toDogeSigs(sigs []Signature) []doge.Signature {
+	out := make([]doge.Signature, len(sigs))
+	for i, s := range sigs {
+		out[i] = doge.Signature{InputID: s.InputID, Sig: s.Sig}
+	}
+	return out
+}
+
+func mapBCHInputs(in []bch.SigningInput) []Input {
+	out := make([]Input, len(in))
+	for i, s := range in {
+		out[i] = Input{InputID: s.InputID, Payload: s.Payload, ExpectedSender: s.ExpectedSender, Path: s.Path, Scheme: s.Scheme, PayloadKind: s.PayloadKind}
+	}
+	return out
+}
+
+func toBCHSigs(sigs []Signature) []bch.Signature {
+	out := make([]bch.Signature, len(sigs))
+	for i, s := range sigs {
+		out[i] = bch.Signature{InputID: s.InputID, Sig: s.Sig}
 	}
 	return out
 }

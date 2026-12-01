@@ -2,6 +2,16 @@ package protocol
 
 import "testing"
 
+func TestParseAttemptKind(t *testing.T) {
+	k, err := ParseAttemptKind("DKG")
+	if err != nil || k != AttemptDKG {
+		t.Fatalf("got %q %v", k, err)
+	}
+	if _, err := ParseAttemptKind("derive"); err == nil {
+		t.Fatal("expected reject")
+	}
+}
+
 func TestAttemptKindAndStateTokensStable(t *testing.T) {
 	if AttemptDKG != "dkg" || AttemptSign != "sign" {
 		t.Fatalf("attempt kind tokens drifted: %q %q", AttemptDKG, AttemptSign)

@@ -7,11 +7,9 @@ import (
 )
 
 func newLTCAdapter() Adapter {
-	return p2wpkhUTXOAdapter{
-		name:          "ltc",
-		profiles:      []string{"ltc", "litecoin"},
-		bindFamily:    "ltc",
-		occupancyKind: OccupancyLTCOutpoint,
+	return utxoSpendAdapter{
+		name: "ltc", profiles: []string{"ltc", "litecoin"}, bindFamily: "ltc",
+		occupancyKind: OccupancyLTCOutpoint, foldAddresses: true,
 		recognizeOK: func(body []byte) bool {
 			var plan ltc.TransferPlan
 			if len(body) == 0 || body[0] != '{' || json.Unmarshal(body, &plan) != nil {

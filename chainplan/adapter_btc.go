@@ -7,11 +7,9 @@ import (
 )
 
 func newBTCAdapter() Adapter {
-	return p2wpkhUTXOAdapter{
-		name:          "btc",
-		profiles:      []string{"btc", "bitcoin"},
-		bindFamily:    "btc",
-		occupancyKind: OccupancyBTCOutpoint,
+	return utxoSpendAdapter{
+		name: "btc", profiles: []string{"btc", "bitcoin"}, bindFamily: "btc",
+		occupancyKind: OccupancyBTCOutpoint, foldAddresses: true,
 		recognizeOK: func(body []byte) bool {
 			var plan btc.TransferPlan
 			if len(body) == 0 || body[0] != '{' || json.Unmarshal(body, &plan) != nil {
