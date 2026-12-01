@@ -1,0 +1,119 @@
+# 跨仓 wire 契约（权威）
+
+本目录与 `testdata/wire/vN/` 是 **07 / 08 跨仓控制帧的唯一权威**。  
+08 只允许持有**脚本同步的副本**（byte-identical，并记录所同步的 07 git rev）。禁止 git submodule、禁止 Go `require` / `replace` / `go.work use` 对方、禁止口头「记得拷贝」。
+
+同步脚本在 08：`scripts/sync_wire_vectors.sh <07 仓库路径>`。它拷贝本目录与 `testdata/wire/`，做 byte-identical 校验，再写入 **08** 的 `docs/wire/SOURCE_REV` 两行：`REV=<40 位 HEAD>` 与 `DIRTY=0|1`（`git status --porcelain -- docs/wire testdata/wire` 非空则为 1）。`SOURCE_REV` 只属于 08 副本，不在 07 权威树里。首次把向量合入提交之后必须再跑一次同步，使 `DIRTY=0`。
+
+方案全文：[07 / 08 仓库零依赖独立化](../architecture/07-08-repo-independence-plan.md)（§3.1–§3.3、§5 Phase 1）。
+
+里程碑进行中：**禁止新增** 07↔08 Go 依赖。
+
+## 权威范围
+
+| 树 | 角色 |
+| --- | --- |
+| 07 `docs/wire/` | 契约正文（本目录） |
+| 07 `testdata/wire/vN/` | 该世代的整帧黄金向量 |
+| 08 副本 | 脚本从指定 07 git rev 拷贝；失败即红 |
+
+`wire/vN` 是某一 **protocol id 世代** 的快照目录，不自动等于 attempt 路径里的数字。当前快照是 `testdata/wire/v1/`。生产控制面仍是 `/moatsign/attempt/1`，目录名里的 v1 不是 attempt id 的数字。
+
+## Protocol id
+
+| id | 常量（现行 08） | 角色 |
+| --- | --- | --- |
+| `/moatsign/attempt/1` | `nodewire.ControlProtocol` | **生产** Host↔node 控制面。列 A，进入跨仓向量 |
+| `/moatsign/round/1` | `nodewire.RoundProtocol` | **07 成员间** round（`nodeproc.RoundEnvelope`）。列 B，**不进**跨仓向量 |
+| `/moatsign/mpc/1.0.0` | `p2p.ProtocolID` | smoke（`protocol.*Frame`）。列 C，**不是**生产控制面，**不进**跨仓向量 |
+
+生产控制面只认 `/moatsign/attempt/1`。不要把 smoke Frame 或成员间 Round 写成与 attempt 同一套跨仓 schema。
+
+## 长度前缀帧
+
+现行实现：
+
+- `protocol.WriteFrame` / `protocol.ReadFrame`（`08_moatsign-mpc-sdk/protocol/frame.go`）
+- 上限常量 **`protocol.MaxFramePayload`** = `1 << 20`（**1 MiB = 1048576 字节**）
+- `p2p.SendFrame` / `p2p.RecvFrame` 只是上述二者的薄封装。07 生产 `handlers` 今日经 `p2p.RecvFrame` 读控制帧；07 仓内尚无本地 `WriteFrame`
+
+帧布局：
+
+1. **4 字节** `uint32` **大端**长度（`encoding/binary.BigEndian`），值 = 紧随其后的 JSON body 字节数。这 4 字节**不计入** `MaxFramePayload`。
+2. JSON body：`encoding/json.Marshal` 的输出（`WriteFrame` 未改 `SetEscapeHTML`）。
+
+拒绝规则（与 `ReadFrame` / `WriteFrame` 一致）：
+
+- `WriteFrame`：`len(payload) > MaxFramePayload` 则拒绝写出。
+- `ReadFrame`：长度 `n == 0` **或** `n > MaxFramePayload` 则拒绝（`invalid frame length`）。因此合法 body 长度是 **1 … 1048576**。
+
+线上总字节 = 4 + body 长度，最大 4 + 1048576。
+
+## 编码规则
+
+跨仓比较的对象是 **`WriteFrame` 整帧**（4 字节长度头 + JSON body），不是裸 `json.Marshal` 结果，也不是重新排过键的 JSON。
+
+| 规则 | 现行行为 |
+| --- | --- |
+| 整帧比较 | `testdata/wire/v1/*.bin` 含长度前缀。同名 `.json` 等于 `bin[4:]`，无额外换行 |
+| `[]byte` | `encoding/json` 编成 **base64 字符串**。`nil` → `null`；非 nil 空切片 → `""`。二者不得混用。`cancel_req` 同时钉住这两种写法 |
+| 其它切片（如 `[]string`） | `nil` → `null`；空切片 → `[]`。不得混用。`query_req` 的 `Members` 为 `null` |
+| 键名 | 无 `json` tag 的导出字段用 `encoding/json` 默认名（字段名本身）。改名即破坏性 |
+| `omitempty` | 只作用于带该 tag 的字段。现行 `nodewire.Request`：`Slip10ShareIndex`、`Slip10ShareData`（`json:",omitempty"`）。现行 `nodewire.Response`：`DescriptionDigest`、`MemberID`、`Unrecoverable`、`Slip10ShareIndex`、`Slip10ShareData`。无 tag 的零值**仍出现** |
+| HTML 转义 | 保持 Go 默认：`json.Marshal` 会把 `&` `<` `>` 转成 `\u0026` `\u003c` `\u003e`。禁止为了「好看」关闭 `SetEscapeHTML`。`error_resp` 钉住这三条转义 |
+
+`AttemptKind` 字符串：`"dkg"` / `"sign"`。slip10 控制动作的 `Kind` 为 `"slip10_root"`（与 `nodewire.PutSlip10RootShare` / `GetSlip10RootShare` 一致）。字段留在列 A。
+
+破坏性变更：同时升 `/moatsign/attempt/N` 与 freeze codec 标签 `nodewire.Request/json-vN`（envelope 仍嵌控制请求时）。只加旧端可忽略的字段、且契约写明允许时，可以留在同一 attempt id。
+
+## v1 向量清单
+
+权威仍在 **07** 本目录与 `testdata/wire/v1/`。下表是 v1 最小集。`*.bin` 由现行 `protocol.WriteFrame` 生成：对 `nodewire.Request` / `nodewire.Response` 做 `encoding/json.Marshal`（默认 `EscapeHTML` / `omitempty`），再加 4 字节大端长度。同名 `*.json` 是 body，供人读字段，测试要求它与 `bin[4:]` 逐字节相同。
+
+值是固定夹具（`demo` / `wallet-1` / `node-a`…，digest 为重复字节，slip10 share 为 ASCII `slip10-share-fixture`），不是线上密钥。
+
+| 文件 | 类型 | 内容 |
+| --- | --- | --- |
+| `prepare_req.bin` | Request | `prepare` / `dkg`；`DescriptionDigest` 为 `null`（该字段无 omitempty） |
+| `prepare_resp.bin` | Response | `State=prepared`，`MemberID=node-a`；无 `DescriptionDigest` |
+| `start_req.bin` | Request | `start` / `sign`；`Path=0/0`（EVM 充值路径正例，已是 canonical） |
+| `start_resp.bin` | Response | `State=started` |
+| `query_req.bin` | Request | `query` / `sign`；`Path=0/0`；`Members` 与 `Routes` 为 `null` |
+| `query_resp.bin` | Response | sign 成功：`State=succeeded`，`Signature` 为字符串 |
+| `query_dkg_resp.bin` | Response | DKG save-confirm：`PublicKey` + `DescriptionDigest` + `MemberID` |
+| `cancel_req.bin` | Request | `cancel`；`ChainCode=null`，`Digest=""`（nil 与空 `[]byte`） |
+| `cancel_resp.bin` | Response | `State=cancelled` |
+| `discard_req.bin` | Request | `discard` / `dkg`，带 `DescriptionDigest` |
+| `discard_resp.bin` | Response | `State=discarded`，带回 digest 与 `MemberID` |
+| `activate_req.bin` | Request | `activate` / `dkg`，`DescriptionDigest` + `ExpectedPublicKey` |
+| `activate_resp.bin` | Response | `State=succeeded`，`PublicKey` + digest + `MemberID` |
+| `put_slip10_root_req.bin` | Request | `put_slip10_root` / `slip10_root`；`Slip10ShareIndex=1` 与 share 字节 |
+| `put_slip10_root_resp.bin` | Response | 成功回执带 index，不回 share 明文 |
+| `get_slip10_root_req.bin` | Request | `get_slip10_root`；index/data 为零，omitempty 不出现 |
+| `get_slip10_root_resp.bin` | Response | 带回 `Slip10ShareIndex` 与 `Slip10ShareData` |
+| `error_resp.bin` | Response | `Error` 含 `&` `<` `>`，body 里是 `\u0026` `\u003c` `\u003e` |
+| `unrecoverable_resp.bin` | Response | `Unrecoverable=true`（omitempty 只在 true 时出现） |
+| `evm_deposit_path.json` | sidecar，不是帧 | `NormalizeEVMDepositPath` 正例 3 条（`0/0`、`0/1`、`0/2147483647`，canonical 与输入相同）、负例 14 条（空、非 `0/<index>`、前导零、越界、hardened、`m/`、空白） |
+
+明确不进 v1 向量：RoundEnvelope、freeze 落盘样例、smoke Frame。
+
+## 三列边界
+
+与方案 §3.1 一致。**禁止**把 native、Round、freeze 写成跨仓双拷。
+
+| 列 | 内容 | 跨仓？ |
+| --- | --- | --- |
+| **A · 跨仓契约** | 长度前缀帧（本页）；生产控制 `Request` / `Response` 的字段语义与上表编码；`/moatsign/attempt/1`；`AttemptKind` `"dkg"` / `"sign"`；EVM 充值路径规范化（今日 `protocol.NormalizeEVMDepositPath`）；保留的 slip10 控制字段 | **是** — 双实现 + 黄金向量。07 服务端编解码以后落在新建包（方案 §3.4，**不是本 D1**）；08 保持 Host 侧客户端 |
+| **B · 07 独有** | `protocol/native`（进程内 Prepare/Start/…，无 json tag）；`nodeproc.RoundEnvelope` + `/moatsign/round/1`；`moatsign.attempt_freeze.v1` 落盘信封（codec 标签 `nodewire.Request/json-v1`）；成员间 `Exchange` | **否** — 不进 08，不加跨仓向量 |
+| **C · 08 独有** | `nodewire.Coordinate` / `Collect` / Host 编排（含 Host 侧 activate 编排）；smoke `protocol.*Frame` + `/moatsign/mpc/1.0.0`；Host 侧 `PrepareBinding` 摘要（节点只把 `BindingDigest` 当不透明字节） | **否** — 不进 07 |
+
+列 A 的控制动作名（Prepare / Start / Query / Cancel / Discard / Activate 以及 slip10 put/get）在 v1 做成**整帧**向量。这与列 C 的 Host 编排函数不是同一件事：向量编码的是线上 `Request`/`Response`，不是把 `Coordinate` 源码双拷进 07。
+
+## 变更流程
+
+1. 先改 **07** 本目录契约与 `testdata/wire/vN`，并升版本目录。
+2. 07 实现对该版本绿。
+3. 08 按该 **07 git rev** 跑 `scripts/sync_wire_vectors.sh`，副本必须 byte-identical，并记下 rev。
+4. 08 实现绿。
+
+改 schema 的 PR **先合 07**。08 对应 PR 必须携带同一 `wire/vN` 与 07 rev。

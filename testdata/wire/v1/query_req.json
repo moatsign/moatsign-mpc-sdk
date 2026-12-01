@@ -1,0 +1,1 @@
+{"Action":"query","Tenant":"demo","Environment":"local","Wallet":"wallet-1","Operation":"op-sign-1","Attempt":"att-sign-1","Kind":"sign","Path":"0/0","Epoch":1,"Threshold":2,"Members":null,"Signers":["node-a","node-b"],"ChainCode":null,"Digest":null,"DescriptionDigest":null,"Routes":null,"Algorithm":"","ExpectedPublicKey":""}
