@@ -5,7 +5,8 @@ import (
 	"strings"
 )
 
-// Opaque, case-sensitive identity strings used across node and SDK frames.
+// Opaque, case-sensitive identity strings carried on Host-client frames.
+// The node implementation of the same wire tokens lives in 07.
 
 type TenantID string
 type Environment string

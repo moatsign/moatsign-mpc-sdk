@@ -1,4 +1,5 @@
-// Catalog slot 08 — transport helpers for node / Host authors.
+// Catalog slot 08 — Host-client transport helpers.
+// Nodes do not import these packages. Contract: 07 docs/wire. Node implementation: 07.
 //
 // Shows:
 //  1) p2p.LoadOrCreateIdentity / LoadIdentity — durable libp2p peer key on disk

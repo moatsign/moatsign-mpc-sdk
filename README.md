@@ -16,12 +16,12 @@ This repository is the **signing kernel and plan layer**. It is not a drop-in HT
 | **Chain adapters** | Per-family address encoding, frozen plans, Prepare / Assemble / VerifySigned, occupancy keys |
 | **`chainplan`** | Profile registry binding wallets to adapters (EVM, UTXO, TRON, Cosmos-family, FROST chains, Cardano, …) |
 | **`transferfacts`** | Accept-time transfer facts for policy (amount, memo/tag, token, …) — no shares |
-| **`protocol` / `p2p` / `nodewire`** | Shared control framing and coordination helpers used by MPC nodes and Hosts |
+| **`protocol` / `p2p` / `nodewire`** | **Host client** for control frames and coordination. Authoritative contract: 07 `docs/wire`. Node implementation: 07 |
 
 **What it does *not* do (by design):**
 
 - Platform HTTP (`/sign`, HMAC, admin console) — separate product / future enterprise façade
-- Production Host persistence and credential model — **you** implement `mpcsdk.Host` (see `examples/mincaller`, or the reference Host in the sibling node repo)
+- Production Host persistence and credential model — **you** implement `mpcsdk.Host` (see `examples/mincaller`). The node process lives in the sibling repo and is reached over the network
 - Broadcasting as a product guarantee — default path is **assemble / verify**; any broadcast evidence is opt-in and labeled (e.g. Cardano local-sim)
 - Claiming “mainnet custody ready” from matrix green alone
 
@@ -40,12 +40,9 @@ This repository is the **signing kernel and plan layer**. It is not a drop-in HT
 go get github.com/moatsign/moatsign-mpc-sdk@latest
 ```
 
-Local workspace with the node repo (`07_moatsign-mpc`):
+This module stands alone. Do not `go work use` the node repository (`07_moatsign-mpc`) and do not `replace` `github.com/moatsign/moatsign-mpc`.
 
-```bash
-cd /path/to/07_moatsign-mpc
-go work init . ./signer-sim ../08_moatsign-mpc-sdk   # or: go work use ...
-```
+`nodewire`, `p2p`, and `protocol` are the **Host client**. The authoritative control-frame contract is 07 `docs/wire` (byte-identical copy in this repo: `docs/wire/`). The node implementation lives in 07. In-process lifecycle DTOs (`protocol/native`) have been removed from this SDK; they live in the node repository.
 
 Standalone checks:
 
@@ -161,7 +158,7 @@ Package [`transferfacts`](transferfacts): parse frozen plan JSON into stable `Tr
 ├── doc.go / types.go / wallet.go / sign.go / inspect_policy.go   # root client
 ├── chainplan/          # adapter registry + occupancy helpers
 ├── transferfacts/      # Accept-time facts
-├── protocol/ p2p/ nodewire/   # shared node/Host transport
+├── protocol/ p2p/ nodewire/   # Host client (nodes do not import these)
 ├── evm/ btc/ tron/ solana/ …  # per-chain adapters
 ├── slip10/ slip10mpc/         # SLIP-0010 helpers
 ├── cardano/ icarus / icarusmpc/
@@ -178,7 +175,7 @@ Package [`transferfacts`](transferfacts): parse frozen plan JSON into stable `Tr
     └── zh-CN/                 # Chinese editions
 ```
 
-Nodes should import **`protocol` / `p2p` / `nodewire`**, not private Host orchestration copied from test benches. Protocol ID: `/moatsign/mpc/1.0.0`.
+`protocol`, `p2p`, and `nodewire` are the Host client. Nodes do not import them. Authoritative contract: 07 `docs/wire`. Node implementation and in-process lifecycle DTOs: 07. Smoke protocol id `/moatsign/mpc/1.0.0` is not the production control plane (`/moatsign/attempt/1`).
 
 ---
 
@@ -191,7 +188,7 @@ Your app  →  mpcsdk.Client  →  Host.Accept / QueryOperation / CreateWallet
 ```
 
 - Implement `mpcsdk.Host` (and optionally `HostInspector`, `HostPolicy`).
-- Prefer public `nodewire.Coordinate`; do not fork private `runtimehost` packages into production.
+- Prefer public `nodewire.Coordinate`. Do not import the node module or copy node internals into the Host.
 - Integrator notes: [`docs/en/external-caller-integration.md`](docs/en/external-caller-integration.md).
 
 ---
@@ -222,7 +219,7 @@ Your app  →  mpcsdk.Client  →  Host.Accept / QueryOperation / CreateWallet
 
 | Repo | Role |
 | --- | --- |
-| `07_moatsign-mpc` | MPC nodes, relay, reference Host (`signer-sim`), capability matrix |
+| `07_moatsign-mpc` | MPC node implementation, relay, capability matrix. Does not share Go types with this SDK |
 | `02_moatsign-signer-basic` | Single-key signer (read-only reference for plan semantics) |
 | `00_moatsign-hub` | Chain catalog (Hub) |
 

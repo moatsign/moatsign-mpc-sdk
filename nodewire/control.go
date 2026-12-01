@@ -1,5 +1,10 @@
-// Package nodewire implements authenticated node control calls for the host's
-// attempt executor. The host persists the request before issuing these calls.
+// Package nodewire is the Host client for authenticated node control calls.
+// The host persists the request before issuing these calls.
+//
+// The authoritative control-frame contract is 07 docs/wire. The node
+// implementation lives in the 07 node repository. In-process lifecycle DTOs
+// have been removed from the SDK; they live in the node repository. Nodes do
+// not import this package.
 package nodewire
 
 import (
@@ -57,12 +62,16 @@ func appendRouteTrace(proto libprotocol.ID, dialAddr, actualRemote string) {
 // confirmed absence of a signature — the host should reconcile.
 var ErrUnresolved = errors.New("nodewire: attempt unresolved")
 
-// ControlProtocol is the production Host↔node prepare/start/query/… surface.
+// ControlProtocol is the production Host↔node prepare/start/query/… id
+// (/moatsign/attempt/1). This package is the Host client; the node
+// implementation is in 07. Authoritative contract: 07 docs/wire.
 // Do not confuse with p2p.ProtocolID (/moatsign/mpc/1.0.0) used by protocol.*Frame smoke.
 const ControlProtocol libprotocol.ID = "/moatsign/attempt/1"
 
-// RoundProtocol is the production member↔member engine round surface
-// (nodeproc.RoundEnvelope), not protocol.RoundFrame.
+// RoundProtocol names the member↔member round protocol id (/moatsign/round/1,
+// nodeproc.RoundEnvelope). That path is implemented in the 07 node repository,
+// not by this Host client. Do not confuse it with protocol.RoundFrame smoke.
+// Authoritative contract: 07 docs/wire.
 const RoundProtocol libprotocol.ID = "/moatsign/round/1"
 
 type Request struct {

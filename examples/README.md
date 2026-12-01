@@ -163,7 +163,7 @@ On disk: [`derivecheck/`](derivecheck/).
 | --- | --- | --- |
 | [`mincaller`](mincaller/) | **present** | File-backed Host; `full` / `resume`; EVM-oriented TSS path |
 | Plan shapes (EVM / TRON / Solana) | **present** under [`mincaller/plan_shapes/`](mincaller/plan_shapes/) | Inline Go structs; Host Accept still EVM-only for TSS |
-| Production Host template | **out of scope** | See [external-caller-integration](../docs/en/external-caller-integration.md); `signer-sim` is a test bench, not a template |
+| Production Host template | **out of scope** | See [external-caller-integration](../docs/en/external-caller-integration.md) and [`mincaller`](mincaller/); do not import the node module |
 
 ---
 
@@ -183,9 +183,9 @@ For offline facts + mock deny, see **§04**. This slot is the **Host** path ([`0
 
 ## 08 — Transport helpers
 
-**SDK:** `protocol`, `p2p` (nodes should import these, not private Host internals). Protocol ID: `/moatsign/mpc/1.0.0`.
+**SDK:** `protocol`, `p2p` — Host-client helpers. Nodes do not import them. Authoritative contract: 07 `docs/wire`. Node implementation: 07. Smoke protocol id: `/moatsign/mpc/1.0.0` (not the production control plane).
 
-**Audience:** node and Host authors. External app callers using `mincaller`-style Host usually skip this slot.
+**Audience:** Host authors inspecting frame helpers. External app callers using `mincaller`-style Host usually skip this slot.
 
 | Demo | Status |
 | --- | --- |
@@ -223,7 +223,7 @@ For offline facts + mock deny, see **§04**. This slot is the **Host** path ([`0
 ### `mincaller/` — minimal external Host
 
 - **Runtime:** needs-nodes (CLI); plan shapes offline via `go run ./plan_shapes`  
-- **How:** [external-caller-integration](../docs/en/external-caller-integration.md); node repo `deploy/local/m3-external-caller.sh`.  
+- **How:** [external-caller-integration](../docs/en/external-caller-integration.md); black-box notes in [`mincaller/README.md`](mincaller/README.md). Talk to deployed nodes with `GOWORK=off`; do not `replace` the node module.  
 - **Shows:** durable Host state, CreateWallet → public → SubmitSign → Wait, resume by operation id; multi-family plan shapes in Go.
 
 ### `07-inspect-policy/` — Inspect + HostPolicy
@@ -246,7 +246,7 @@ For offline facts + mock deny, see **§04**. This slot is the **Host** path ([`0
 - A second exhaustive copy of package `p4_*` / occupancy / facts matrices
 - Mainnet funding / custody admission scripts
 - Platform / signer-enterprise HTTP, HMAC, admin façades
-- Copying private `signer-sim/runtimehost` orchestration into apps
+- Importing `github.com/moatsign/moatsign-mpc` or copying node internals into apps
 
 ---
 
@@ -255,7 +255,7 @@ For offline facts + mock deny, see **§04**. This slot is the **Host** path ([`0
 1. Pick a **capability row** above.  
 2. Keep the demo **thin**: typed plans in Go + short `go run` smoke; do not duplicate package test breadth; no sidecar JSON.  
 3. Keep it **dependency-light**: prefer module pin for copy-out; in-tree may use `replace => ../..`.  
-4. Ship a short local README: purpose, runtime tag, audience (caller vs node author), exact commands, honesty line.  
+4. Ship a short local README: purpose, runtime tag, audience (external caller), exact commands, honesty line.  
 5. Link it from this catalog and from the root [README](../README.md) Documentation / Examples section when present.
 
 ---

@@ -14,8 +14,9 @@ const ProtocolVersion uint32 = 1
 const MaxFramePayload = 1 << 20 // 1 MiB
 
 // FrameType identifies a smoke/control message on p2p.ProtocolID (/moatsign/mpc/1.0.0).
-// These frames are NOT the production Host↔node control plane (nodewire on
-// /moatsign/attempt/1) and are NOT protocol/native lifecycle DTOs.
+// These frames are NOT the production Host↔node control plane (nodewire Host
+// client on /moatsign/attempt/1). In-process lifecycle DTOs live in the 07 node
+// repository, not in this module. Authoritative contract: 07 docs/wire.
 type FrameType string
 
 const (
@@ -35,7 +36,8 @@ type Header struct {
 }
 
 // PrepareFrame is the /moatsign/mpc/1.0.0 smoke prepare schema (hex digests, no
-// FreezeDocument). Production prepare uses nodewire.Request → native.PrepareRequest.
+// FreezeDocument). Production prepare is nodewire.Request on the Host client,
+// aligned with 07 docs/wire. The node implementation is in 07.
 type PrepareFrame struct {
 	Header
 	Environment       Environment       `json:"environment"`
@@ -55,7 +57,8 @@ type PrepareFrame struct {
 	BindingDigestHex  string            `json:"binding_digest_hex"`
 }
 
-// StartFrame is the /moatsign/mpc/1.0.0 smoke start schema (not nodewire Start).
+// StartFrame is the /moatsign/mpc/1.0.0 smoke start schema (not the nodewire
+// Host-client start on /moatsign/attempt/1).
 type StartFrame struct {
 	Header
 	Environment      Environment `json:"environment"`
@@ -64,7 +67,8 @@ type StartFrame struct {
 	BindingDigestHex string      `json:"binding_digest_hex"`
 }
 
-// CancelFrame is the /moatsign/mpc/1.0.0 smoke cancel schema (not native.CancelRequest).
+// CancelFrame is the /moatsign/mpc/1.0.0 smoke cancel schema. The in-process
+// cancel DTO lives in the 07 node repository, not in this module.
 type CancelFrame struct {
 	Header
 	Environment      Environment `json:"environment"`
@@ -88,7 +92,8 @@ type ResultFrame struct {
 }
 
 // RoundFrame is the /moatsign/mpc/1.0.0 smoke round schema.
-// Production member rounds use nodeproc.RoundEnvelope on /moatsign/round/1.
+// Production member rounds (nodeproc.RoundEnvelope on /moatsign/round/1) are
+// implemented in the 07 node repository.
 type RoundFrame struct {
 	Header
 	Environment Environment `json:"environment"`

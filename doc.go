@@ -9,8 +9,8 @@
 // ErrNotImplemented remains for narrowly unwired paths such as DerivePublic
 // parent lookup by keyRef alone.
 //
-// Nodes should import the sibling transport packages rather than this root:
-//
-//	github.com/moatsign/moatsign-mpc-sdk/protocol
-//	github.com/moatsign/moatsign-mpc-sdk/p2p
+// protocol, p2p, and nodewire are Host-client packages in this module. Nodes
+// do not import them. The authoritative control-frame contract is 07 docs/wire.
+// The node implementation, including in-process lifecycle DTOs, lives in the
+// 07 node repository.
 package mpcsdk

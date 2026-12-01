@@ -14,12 +14,7 @@ Go 工具链：`1.26.10`（见仓库 `.tool-versions`）。
 go get github.com/moatsign/moatsign-mpc-sdk@latest
 ```
 
-本地联调（节点仓库 `go.work`）：
-
-```bash
-# 在 07_moatsign-mpc 根目录
-go work init . ./signer-sim ../08_moatsign-mpc-sdk   # 或 go work use ...
-```
+本模块独立存在。不要 `go work use` 节点仓库，也不要 `replace` `github.com/moatsign/moatsign-mpc`。`nodewire`、`p2p`、`protocol` 是 **Host 客户端**。权威契约在 07 `docs/wire`（本仓副本：`docs/wire/`）。节点实现在 07。进程内生命周期 DTO（`protocol/native`）已从本 SDK 移除，位于节点仓。
 
 独立构建验收时关闭工作区：
 
@@ -187,7 +182,7 @@ Occupancy：`solana.account`（不得比原生 / `spl_transfer` 更松）。诚�
 有 SigningPolicy 时金额/memo **必须**走 facts（已知族篡改 → `ErrInvalidPlan` → `policy_denied`；**禁止** JSON 软扫）；无 policy → 与 R-X-2 一致允许。  
 **不是** 02 全量镜像 / platform 策略替代 / UTXO treasury 完备。详见节点仓 `docs/capability/rx/P4-FACTS-1.md`。
 
-冒烟：`GOWORK=off go test ./transferfacts/ ./aptos/ ./sui/ ./stellar/ ./ton/ ./near/ ./btc/ ./ltc/ -count=1 -timeout 180s`；Host：`go test ./signer-sim/internal/runtimehost/ -run 'P4Facts'`。
+冒烟：`GOWORK=off go test ./transferfacts/ ./aptos/ ./sui/ ./stellar/ ./ton/ ./near/ ./btc/ ./ltc/ -count=1 -timeout 180s`。
 
 外部空目录复跑（固定 modproxy、无 `replace`）：
 
@@ -200,14 +195,15 @@ cp -R /path/to/08_moatsign-mpc-sdk/examples/derivecheck/. /tmp/derivecheck/
 cd /tmp/derivecheck && go mod tidy && go test -count=1 -v .
 ```
 
-## 子包（节点与 SDK 共用）
+## Host 客户端传输（`protocol` / `p2p` / `nodewire`）
 
-节点根模块应导入 SDK 的传输子包，**不要**依赖 SDK 根客户端实现细节：
+这些包是 **Host 客户端**。节点不 import 它们。权威控制帧契约在 07 `docs/wire`。节点实现在 07。进程内生命周期 DTO 已从本 SDK 移除，位于节点仓。
 
-- `github.com/moatsign/moatsign-mpc-sdk/protocol` — 长度前缀 JSON 控制帧、绑定摘要、路径规范、身份类型
-- `github.com/moatsign/moatsign-mpc-sdk/p2p` — Ed25519 身份文件、Host 监听、认证拨号、流上 `SendFrame`/`RecvFrame`
+- `github.com/moatsign/moatsign-mpc-sdk/protocol` — Host 客户端的长度前缀 JSON 帧、绑定摘要、路径规范、身份类型
+- `github.com/moatsign/moatsign-mpc-sdk/p2p` — Host 客户端的 Ed25519 身份文件、监听、认证拨号、流上 `SendFrame`/`RecvFrame`
+- `github.com/moatsign/moatsign-mpc-sdk/nodewire` — Host 客户端控制调用（`Coordinate` 等），协议 `/moatsign/attempt/1`
 
-协议 ID：`/moatsign/mpc/1.0.0`
+冒烟协议 ID `/moatsign/mpc/1.0.0` 不是生产控制面。
 
 ```go
 import (
@@ -223,33 +219,11 @@ p2p.SetHandler(h, func(s network.Stream) {
 })
 ```
 
-## signer-sim / 外部 Host
+## 外部 Host
 
-测试台：`07_moatsign-mpc/signer-sim` 提供 `runtimehost` 实现，经公开 SDK 客户端驱动 DKG/Sign。  
-外部接入应**自备** `mpcsdk.Host`，并使用公开 `nodewire.Coordinate`（勿复制 signer-sim 私有编排）。完整契约见 [外部调用方接入.md](外部调用方接入.md)（英文：[external-caller-integration.md](../en/external-caller-integration.md)）。
+自备 `mpcsdk.Host`，使用公开的 `nodewire.Coordinate`。不要 import 节点模块，也不要拷贝节点内部实现。完整契约见 [外部调用方接入.md](外部调用方接入.md)（英文：[external-caller-integration.md](../en/external-caller-integration.md)）。最小 Host：[`examples/mincaller`](../../examples/mincaller)。
 
-```text
-signer-sim wallet create   # CreateWallet → DKG
-signer-sim wallet public   # GetPublic / DerivePublic
-signer-sim policy set      # SetSigningPolicy（后续 / R-X）
-signer-sim sign submit     # SubmitSign
-signer-sim sign wait       # Wait / 轮询
-signer-sim worker run      # 宿主执行器领取并推进 MPC 尝试
-```
-
-配置示例字段（完整 YAML 见总设计 §4.1）：
-
-```yaml
-environment: local
-tenant_id: demo
-network:
-  firstUse: trusted-local
-  mdns: false
-  relays: []
-nodes:
-  - name: mpc-a
-    discoveryURL: "http://mpc-a:8080"
-```
+对**已部署**的节点二进制说话。构建时 `GOWORK=off`。不要 `replace` `github.com/moatsign/moatsign-mpc`。仓内示例可以 `replace` 本 SDK 模块到自身（`=> ../..`）；该 replace 不会把节点仓拉进来。
 
 ## 错误约定
 
@@ -258,12 +232,12 @@ nodes:
 - `ErrNotImplemented` — 仍用于**未接线的局部能力**（例如 DerivePublic 仅靠 keyRef、无 parent 材料时的存储查找）
 - `ErrNotDerivable` — 请求 profile 不支持离线 BIP32 公开派生（Solana/TON/Sui 等）
 
-稳定错误类别字符串见 `protocol` 包（如 `wallet_authority_mismatch`、`not_derivable`），供节点回执映射。
+稳定错误类别字符串见 Host 客户端 `protocol` 包（如 `wallet_authority_mismatch`、`not_derivable`）。07 的节点实现返回同一套 wire 记号。
 
 ## 版本与依赖边界
 
-- SDK **不得**依赖 `tss-lib` 或节点私有包。
-- `p2p` / `protocol` 仅携带传输与报文依赖，供节点与 SDK 配套升级。
+- SDK **不得**依赖 `tss-lib`、`github.com/moatsign/moatsign-mpc` 或节点私有包。
+- `p2p` / `protocol` / `nodewire` 是对齐 07 `docs/wire` 的 Host 客户端包，不是给节点用的共享库。
 - 模块版本标签：内容摘要伪版本 `v0.0.0-dev.r…`（见节点仓 `deploy/local/modproxy`）。
 
 ## 八十八链能力表

@@ -5,8 +5,8 @@ import (
 	"strings"
 )
 
-// AttemptKind distinguishes DKG vs sign attempts on the shared control plane.
-// String values are stable wire/storage tokens; do not rename lightly.
+// AttemptKind distinguishes DKG vs sign attempts on the Host-client control plane.
+// String values are stable wire tokens aligned with 07 docs/wire; do not rename lightly.
 type AttemptKind string
 
 const (
@@ -26,7 +26,8 @@ func ParseAttemptKind(raw string) (AttemptKind, error) {
 	}
 }
 
-// AttemptState is the persisted attempt lifecycle shared by node and Hosts.
+// AttemptState tokens are the Host client's view of attempt lifecycle.
+// The node persists attempts in the 07 repository; these strings are wire tokens.
 type AttemptState string
 
 const (

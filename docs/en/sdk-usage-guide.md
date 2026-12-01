@@ -14,12 +14,7 @@ Go toolchain: `1.26.10` (see repo `.tool-versions`).
 go get github.com/moatsign/moatsign-mpc-sdk@latest
 ```
 
-Local workspace (node repo `go.work`):
-
-```bash
-# at 07_moatsign-mpc root
-go work init . ./signer-sim ../08_moatsign-mpc-sdk   # or: go work use ...
-```
+This module stands alone. Do not `go work use` the node repository and do not `replace` `github.com/moatsign/moatsign-mpc`. `nodewire`, `p2p`, and `protocol` are the Host client. The authoritative contract is 07 `docs/wire` (copy in this repo: `docs/wire/`). The node implementation lives in 07. In-process lifecycle DTOs (`protocol/native`) have been removed from this SDK; they live in the node repository.
 
 Standalone build / acceptance with workspace off:
 
@@ -186,7 +181,7 @@ Before Host `Accept` / `checkSigningPolicy` (or tightly coupled with it), parse 
 With a SigningPolicy, amount/memo **must** go through facts (known-family tamper → `ErrInvalidPlan` → `policy_denied`; **no** JSON soft-scan); without policy → same allow as R-X-2.  
 **Not** a full mirror of signer-basic / platform policy / UTXO treasury. See node repo `docs/capability/rx/P4-FACTS-1.md`.
 
-Smoke: `GOWORK=off go test ./transferfacts/ ./aptos/ ./sui/ ./stellar/ ./ton/ ./near/ ./btc/ ./ltc/ -count=1 -timeout 180s`; Host: `go test ./signer-sim/internal/runtimehost/ -run 'P4Facts'`.
+Smoke: `GOWORK=off go test ./transferfacts/ ./aptos/ ./sui/ ./stellar/ ./ton/ ./near/ ./btc/ ./ltc/ -count=1 -timeout 180s`.
 
 External empty-directory re-run (pinned modproxy, no `replace`):
 
@@ -199,14 +194,15 @@ cp -R /path/to/08_moatsign-mpc-sdk/examples/derivecheck/. /tmp/derivecheck/
 cd /tmp/derivecheck && go mod tidy && go test -count=1 -v .
 ```
 
-## Subpackages (shared by nodes and SDK)
+## Host-client transport (`protocol` / `p2p` / `nodewire`)
 
-The node root module should import SDK transport subpackages and **must not** depend on root client implementation details:
+These packages are the **Host client**. Nodes do not import them. The authoritative control-frame contract is 07 `docs/wire`. The node implementation lives in 07. In-process lifecycle DTOs have been removed from this SDK and live in the node repository.
 
-- `github.com/moatsign/moatsign-mpc-sdk/protocol` — length-prefixed JSON control frames, binding digests, path rules, identity types
-- `github.com/moatsign/moatsign-mpc-sdk/p2p` — Ed25519 identity file, Host listen, authenticated dial, stream `SendFrame`/`RecvFrame`
+- `github.com/moatsign/moatsign-mpc-sdk/protocol` — Host-client length-prefixed JSON frames, binding digests, path rules, identity types
+- `github.com/moatsign/moatsign-mpc-sdk/p2p` — Host-client Ed25519 identity file, listen, authenticated dial, stream `SendFrame`/`RecvFrame`
+- `github.com/moatsign/moatsign-mpc-sdk/nodewire` — Host-client control calls (`Coordinate` and related) on `/moatsign/attempt/1`
 
-Protocol ID: `/moatsign/mpc/1.0.0`
+Smoke protocol id `/moatsign/mpc/1.0.0` is not the production control plane.
 
 ```go
 import (
@@ -222,33 +218,11 @@ p2p.SetHandler(h, func(s network.Stream) {
 })
 ```
 
-## signer-sim / external Host
+## External Host
 
-Test bench: `07_moatsign-mpc/signer-sim` provides a `runtimehost` implementation driven through the public SDK client for DKG/Sign.  
-External integrators should **supply their own** `mpcsdk.Host` and use public `nodewire.Coordinate` (do not copy private signer-sim orchestration). Full contract: [external-caller-integration.md](external-caller-integration.md).
+Supply your own `mpcsdk.Host` and use public `nodewire.Coordinate`. Do not import the node module or copy node internals. Full contract: [external-caller-integration.md](external-caller-integration.md). Minimal Host: [`examples/mincaller`](../../examples/mincaller).
 
-```text
-signer-sim wallet create   # CreateWallet → DKG
-signer-sim wallet public   # GetPublic / DerivePublic
-signer-sim policy set      # SetSigningPolicy (follow-on / R-X)
-signer-sim sign submit     # SubmitSign
-signer-sim sign wait       # Wait / poll
-signer-sim worker run      # host executor claims and advances MPC attempts
-```
-
-Example config fields (full YAML in overall design §4.1):
-
-```yaml
-environment: local
-tenant_id: demo
-network:
-  firstUse: trusted-local
-  mdns: false
-  relays: []
-nodes:
-  - name: mpc-a
-    discoveryURL: "http://mpc-a:8080"
-```
+Talk to **already deployed** node binaries. Build with `GOWORK=off`. Do not `replace` `github.com/moatsign/moatsign-mpc`. An in-tree example may `replace` this SDK module onto itself (`=> ../..`); that replace does not pull in the node repository.
 
 ## Error conventions
 
@@ -257,12 +231,12 @@ nodes:
 - `ErrNotImplemented` — still used for **unwired local capabilities** (e.g. DerivePublic by keyRef only, without parent material / storage lookup)
 - `ErrNotDerivable` — requested profile does not support offline BIP32 public derivation (Solana/TON/Sui, etc.)
 
-Stable error-class strings live in the `protocol` package (e.g. `wallet_authority_mismatch`, `not_derivable`) for node receipt mapping.
+Stable error-class strings live in the Host-client `protocol` package (e.g. `wallet_authority_mismatch`, `not_derivable`). The node implementation in 07 returns the same wire tokens.
 
 ## Version and dependency boundary
 
-- The SDK **must not** depend on `tss-lib` or private node packages.
-- `p2p` / `protocol` carry transport and message dependencies only, for coordinated node/SDK upgrades.
+- The SDK **must not** depend on `tss-lib`, `github.com/moatsign/moatsign-mpc`, or private node packages.
+- `p2p` / `protocol` / `nodewire` are Host-client packages aligned with 07 `docs/wire`. They are not a shared library for the node.
 - Module version tags: content-digest pseudo-versions `v0.0.0-dev.r…` (see node repo `deploy/local/modproxy`).
 
 ## Eighty-eight-chain capability table

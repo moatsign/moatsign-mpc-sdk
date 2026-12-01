@@ -2,7 +2,7 @@
 //
 // This is a teaching stub: no libp2p dial, no threshold ceremony, no persistence.
 // Production apps must supply their own Host (see examples/mincaller and the
-// external-caller integration guide). Do not copy signer-sim/runtimehost.
+// external-caller integration guide). Do not import the node module.
 package main
 
 import (

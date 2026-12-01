@@ -1,6 +1,7 @@
 package protocol
 
-// Stable error category strings returned by node and SDK.
+// Stable error category strings observed by the Host client.
+// The node implementation in 07 returns the same wire tokens.
 // Callers branch on these constants rather than free-form message text.
 const (
 	ErrCategoryWalletAuthorityMismatch = "wallet_authority_mismatch"

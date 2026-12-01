@@ -52,7 +52,8 @@ func (b MemberDigestBinding) Digest() (Digest, error) {
 	return SHA256Digest(raw), nil
 }
 
-// PrepareBinding is the immutable Prepare attempt binding used by node and SDK.
+// PrepareBinding is the immutable Prepare attempt binding on the Host client.
+// The node implementation of the same canonical bytes lives in 07.
 // Field order in CanonicalBytes is fixed and must not change within EncodingVersion.
 type PrepareBinding struct {
 	TenantID           TenantID
