@@ -113,7 +113,7 @@ func TestDerivePublicCardanoPathBGoldensRole0And1(t *testing.T) {
 }
 
 func TestDerivePublicCardanoPathAConsistent(t *testing.T) {
-	mat, err := icarusmpc.RunPathADKG(2, 3, 0)
+	mat, err := icarusmpc.RunPathADKG(2, 3, 0, icarusmpc.NewLabSecurity)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -239,7 +239,7 @@ func TestWriteP5_3DerivePublicEvidence(t *testing.T) {
 	}
 	pubB, ccB, _ := icarusmpc.PublicFromShare(matB.Shares[1])
 
-	matA, err := icarusmpc.RunPathADKG(2, 3, 0)
+	matA, err := icarusmpc.RunPathADKG(2, 3, 0, icarusmpc.NewLabSecurity)
 	if err != nil {
 		t.Fatal(err)
 	}

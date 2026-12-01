@@ -17,7 +17,7 @@ const (
 )
 
 func TestPathADKGAgreePersistSoftDerive(t *testing.T) {
-	mat, err := RunPathADKG(2, 3, 0)
+	mat, err := RunPathADKG(2, 3, 0, NewLabSecurity)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -115,7 +115,7 @@ func TestPathBImportHitsCIP0003Golden(t *testing.T) {
 
 func TestWriteEvidenceSummaries(t *testing.T) {
 	// Path A
-	matA, err := RunPathADKG(2, 3, 0)
+	matA, err := RunPathADKG(2, 3, 0, NewLabSecurity)
 	if err != nil {
 		t.Fatal(err)
 	}

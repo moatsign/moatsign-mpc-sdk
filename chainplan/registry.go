@@ -86,8 +86,8 @@ func Default() *Registry {
 		defaultReg = NewRegistry()
 		for _, a := range []Adapter{
 			evmAdapter{},
-			btcAdapter{},
-			ltcAdapter{},
+			newBTCAdapter(),
+			newLTCAdapter(),
 			dashAdapter{},
 			bchAdapter{},
 			dogeAdapter{},

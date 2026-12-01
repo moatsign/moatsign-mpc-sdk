@@ -7,6 +7,7 @@ import (
 
 	"github.com/moatsign/moatsign-mpc-sdk/btc"
 	"github.com/moatsign/moatsign-mpc-sdk/evm"
+	"github.com/moatsign/moatsign-mpc-sdk/ltc"
 )
 
 func mapEVMInputs(in []evm.SigningInput) []Input {
@@ -43,6 +44,22 @@ func toBTCSigs(sigs []Signature) []btc.Signature {
 	out := make([]btc.Signature, len(sigs))
 	for i, s := range sigs {
 		out[i] = btc.Signature{InputID: s.InputID, Sig: s.Sig}
+	}
+	return out
+}
+
+func mapLTCInputs(in []ltc.SigningInput) []Input {
+	out := make([]Input, len(in))
+	for i, s := range in {
+		out[i] = Input{InputID: s.InputID, Payload: s.Payload, ExpectedSender: s.ExpectedSender, Path: s.Path, Scheme: s.Scheme, PayloadKind: s.PayloadKind}
+	}
+	return out
+}
+
+func toLTCSigs(sigs []Signature) []ltc.Signature {
+	out := make([]ltc.Signature, len(sigs))
+	for i, s := range sigs {
+		out[i] = ltc.Signature{InputID: s.InputID, Sig: s.Sig}
 	}
 	return out
 }

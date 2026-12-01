@@ -10,17 +10,23 @@ import (
 	frost "github.com/islishude/tss/frost/ed25519"
 )
 
-// inProcSecurity provides EnvelopeGuard + broadcast acks for local lab DKG.
+// LabSecurity provides EnvelopeGuard + broadcast acks for local in-process ceremonies.
 //
 // LAB ONLY: party channel keys are derived from PartyID via NewKeyFromSeed.
 // This is deterministic and forgeable — never use as production peer auth.
-// Production Hosts must supply real envelope security (mTLS / pinned keys).
-type inProcSecurity struct {
+// Callers must pass an explicit SecurityFactory; there is no implicit lab default
+// on production-facing entry points (SignDerived / RunPathADKG).
+type LabSecurity struct {
 	private  map[tss.PartyID]stded25519.PrivateKey
 	verifier tss.BroadcastAckVerifier
 }
 
-func newInProcSecurity(parties tss.PartySet) *inProcSecurity {
+// SecurityFactory builds envelope security for a party set.
+// Labs pass NewLabSecurity; production Hosts supply their own factory.
+type SecurityFactory func(parties tss.PartySet) *LabSecurity
+
+// NewLabSecurity builds deterministic PartyID-seeded keys for in-process labs/tests.
+func NewLabSecurity(parties tss.PartySet) *LabSecurity {
 	privateKeys := make(map[tss.PartyID]stded25519.PrivateKey, len(parties))
 	publicKeys := make(map[tss.PartyID]stded25519.PublicKey, len(parties))
 	for _, id := range parties {
@@ -40,10 +46,10 @@ func newInProcSecurity(parties tss.PartySet) *inProcSecurity {
 		}
 		return nil
 	})
-	return &inProcSecurity{private: privateKeys, verifier: verifier}
+	return &LabSecurity{private: privateKeys, verifier: verifier}
 }
 
-func (s *inProcSecurity) guard(self tss.PartyID, parties tss.PartySet, sessionID tss.SessionID) (*tss.EnvelopeGuard, error) {
+func (s *LabSecurity) guard(self tss.PartyID, parties tss.PartySet, sessionID tss.SessionID) (*tss.EnvelopeGuard, error) {
 	return (tss.GuardConfig{
 		Self:        self,
 		Parties:     parties,
@@ -55,7 +61,7 @@ func (s *inProcSecurity) guard(self tss.PartyID, parties tss.PartySet, sessionID
 	}).BuildGuard()
 }
 
-func (s *inProcSecurity) receive(env tss.Envelope, certificateParties tss.PartySet) (tss.InboundEnvelope, error) {
+func (s *LabSecurity) receive(env tss.Envelope, certificateParties tss.PartySet) (tss.InboundEnvelope, error) {
 	policy, err := frost.FROSTPolicies().Match(env.Protocol, env.Round, env.PayloadType)
 	if err != nil {
 		return tss.InboundEnvelope{}, err
@@ -107,7 +113,7 @@ func (s *inProcSecurity) receive(env tss.Envelope, certificateParties tss.PartyS
 	}, tss.WithBroadcastCertificate(certificate))
 }
 
-func (s *inProcSecurity) route(
+func (s *LabSecurity) route(
 	queue []tss.Envelope,
 	recipients tss.PartySet,
 	handle func(tss.PartyID, tss.InboundEnvelope) ([]tss.Envelope, error),
@@ -133,9 +139,11 @@ func (s *inProcSecurity) route(
 	return nil
 }
 
-func runKeygen(option frost.KeygenPlanOption) (map[tss.PartyID]*frost.KeyShare, error) {
+func runKeygen(option frost.KeygenPlanOption, security *LabSecurity) (map[tss.PartyID]*frost.KeyShare, error) {
+	if security == nil {
+		return nil, fmt.Errorf("icarusmpc: LabSecurity required")
+	}
 	partySet := option.Parties
-	security := newInProcSecurity(partySet)
 	if !option.SessionID.Valid() {
 		sessionID, err := tss.NewSessionID(nil)
 		if err != nil {

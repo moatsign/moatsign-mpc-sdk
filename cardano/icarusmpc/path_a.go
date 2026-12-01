@@ -12,9 +12,13 @@ const pathAHonesty = "Path A dealerless DKG: random account scalar + XOR chain c
 // RunPathADKG runs dealerless FROST Ed25519 keygen (Commitment→Share→Confirmation).
 // Final chain code = XOR of confirmed per-party contributions (islishude AggregateChainCode).
 // n parties, threshold t (typical lab: n=3,t=2). All n must participate for DKG completion.
-func RunPathADKG(threshold, n int, accountLabel uint32) (*AccountMaterial, error) {
+// factory is required; labs pass NewLabSecurity.
+func RunPathADKG(threshold, n int, accountLabel uint32, factory SecurityFactory) (*AccountMaterial, error) {
 	if n < 2 || threshold < 1 || threshold > n {
 		return nil, fmt.Errorf("icarusmpc: invalid t-of-n %d-of-%d", threshold, n)
+	}
+	if factory == nil {
+		return nil, fmt.Errorf("icarusmpc: SecurityFactory required (pass NewLabSecurity for lab)")
 	}
 	parties := make(tss.PartySet, 0, n)
 	partyInts := make([]int, 0, n)
@@ -22,10 +26,14 @@ func RunPathADKG(threshold, n int, accountLabel uint32) (*AccountMaterial, error
 		parties = append(parties, tss.PartyID(i))
 		partyInts = append(partyInts, i)
 	}
+	security := factory(parties)
+	if security == nil {
+		return nil, fmt.Errorf("icarusmpc: SecurityFactory returned nil")
+	}
 	raw, err := runKeygen(frost.KeygenPlanOption{
 		Parties:   parties,
 		Threshold: threshold,
-	})
+	}, security)
 	if err != nil {
 		return nil, fmt.Errorf("icarusmpc path A DKG: %w", err)
 	}

@@ -27,9 +27,13 @@ type SignResult struct {
 
 // SignDerived runs FROST signing with SigningContext path = [role, index]
 // (one cumulative AdditiveShift). Never ReconstructSecretKey + local Sign.
-func SignDerived(mat *AccountMaterial, role, index uint32, message []byte, signerPartyIDs []int) (SignResult, error) {
+// factory is required; labs pass NewLabSecurity.
+func SignDerived(mat *AccountMaterial, role, index uint32, message []byte, signerPartyIDs []int, factory SecurityFactory) (SignResult, error) {
 	if mat == nil || len(mat.Shares) == 0 {
 		return SignResult{}, fmt.Errorf("icarusmpc: nil material")
+	}
+	if factory == nil {
+		return SignResult{}, fmt.Errorf("icarusmpc: SecurityFactory required (pass NewLabSecurity for lab)")
 	}
 	if role != icarus.RoleExternal && role != icarus.RoleChange {
 		return SignResult{}, fmt.Errorf("icarusmpc: role must be 0 or 1")
@@ -52,6 +56,10 @@ func SignDerived(mat *AccountMaterial, role, index uint32, message []byte, signe
 		partySet = append(partySet, tss.PartyID(id))
 	}
 	partySet = tss.SortParties(partySet)
+	security := factory(partySet)
+	if security == nil {
+		return SignResult{}, fmt.Errorf("icarusmpc: SecurityFactory returned nil")
+	}
 
 	soft, err := SoftDeriveFromDescriptor(mat.Descriptor, role, index)
 	if err != nil {
@@ -72,7 +80,7 @@ func SignDerived(mat *AccountMaterial, role, index uint32, message []byte, signe
 		PolicyDomain:  "cardano-icarus-sign",
 		MessageDomain: "cardano-tx-body-blake2b256",
 	}
-	vk, sig, err := runSign(message, signers, partySet, ctx)
+	vk, sig, err := runSign(message, signers, partySet, ctx, security)
 	if err != nil {
 		return SignResult{}, fmt.Errorf("icarusmpc: threshold sign: %w", err)
 	}
@@ -105,18 +113,20 @@ func SignDerivedBelowThreshold(mat *AccountMaterial, role, index uint32, message
 		one = id
 		break
 	}
-	_, signErr := SignDerived(mat, role, index, message, []int{one})
+	_, signErr := SignDerived(mat, role, index, message, []int{one}, NewLabSecurity)
 	if signErr == nil {
 		return false, "below-threshold sign unexpectedly succeeded", nil
 	}
 	return true, signErr.Error(), nil
 }
 
-func runSign(message []byte, signers []*frost.KeyShare, partySet tss.PartySet, ctx tss.SigningContext) (vk, sig []byte, err error) {
+func runSign(message []byte, signers []*frost.KeyShare, partySet tss.PartySet, ctx tss.SigningContext, security *LabSecurity) (vk, sig []byte, err error) {
 	if len(signers) == 0 {
 		return nil, nil, fmt.Errorf("no signers")
 	}
-	security := newInProcSecurity(partySet)
+	if security == nil {
+		return nil, nil, fmt.Errorf("icarusmpc: LabSecurity required")
+	}
 	sessionID, err := tss.NewSessionID(nil)
 	if err != nil {
 		return nil, nil, err

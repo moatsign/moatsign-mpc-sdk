@@ -88,7 +88,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	sr, err := icarusmpc.SignDerived(mat, 0, 0, prep.BodyHash, parties)
+	sr, err := icarusmpc.SignDerived(mat, 0, 0, prep.BodyHash, parties, icarusmpc.NewLabSecurity)
 	if err != nil {
 		return err
 	}

@@ -78,7 +78,7 @@ func TestCardanoP5_4SignOccupancyBroadcast(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sr0, err := icarusmpc.SignDerived(mat, 0, 0, prep0.BodyHash, parties)
+	sr0, err := icarusmpc.SignDerived(mat, 0, 0, prep0.BodyHash, parties, icarusmpc.NewLabSecurity)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -119,7 +119,7 @@ func TestCardanoP5_4SignOccupancyBroadcast(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sr1, err := icarusmpc.SignDerived(mat, 1, 0, prep1.BodyHash, parties)
+	sr1, err := icarusmpc.SignDerived(mat, 1, 0, prep1.BodyHash, parties, icarusmpc.NewLabSecurity)
 	if err != nil {
 		t.Fatal(err)
 	}
