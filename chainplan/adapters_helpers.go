@@ -72,8 +72,11 @@ func HexPubKey(pub []byte) string {
 func matchAptosFamilyNetwork(family, hostNetwork, planNetwork string) error {
 	hostNetwork = strings.ToLower(strings.TrimSpace(hostNetwork))
 	planNetwork = strings.ToLower(strings.TrimSpace(planNetwork))
-	if hostNetwork == "" || planNetwork == "" {
-		return nil
+	if hostNetwork == "" {
+		return fmt.Errorf("%s: host network required", family)
+	}
+	if planNetwork == "" {
+		return fmt.Errorf("%s: plan network required", family)
 	}
 	if !strings.HasPrefix(planNetwork, family+"-") {
 		return fmt.Errorf("%s: plan network %q is not a %s-* label", family, planNetwork, family)
@@ -87,10 +90,7 @@ func matchAptosFamilyNetwork(family, hostNetwork, planNetwork string) error {
 	if hostNetwork == planNetwork {
 		return nil
 	}
-	if strings.Contains(hostNetwork, planNetwork) || strings.Contains(planNetwork, hostNetwork) {
-		return nil
-	}
-	// Allow host "aptos-local" / "local" aliases within the same family prefix.
+	// Exact / alias only — no substring Contains.
 	aliases := map[string]string{
 		"aptos": "aptos-mainnet", "aptos_mainnet": "aptos-mainnet", "aptos-mainnet": "aptos-mainnet",
 		"aptos_testnet": "aptos-testnet", "aptos-testnet": "aptos-testnet",

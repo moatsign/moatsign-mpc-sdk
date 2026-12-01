@@ -89,8 +89,11 @@ func (algorandAdapter) AddressesEqual(a, b, _ string) bool {
 func matchAlgorandNetwork(hostNetwork, planNetwork string) error {
 	hostNetwork = strings.ToLower(strings.TrimSpace(hostNetwork))
 	planNetwork = strings.ToLower(strings.TrimSpace(planNetwork))
-	if hostNetwork == "" || planNetwork == "" {
-		return nil
+	if hostNetwork == "" {
+		return fmt.Errorf("algorand: host network required")
+	}
+	if planNetwork == "" {
+		return fmt.Errorf("algorand: plan network required")
 	}
 	if !strings.HasPrefix(planNetwork, "algorand-") {
 		return fmt.Errorf("algorand: plan network %q is not an algorand-* label", planNetwork)

@@ -157,8 +157,11 @@ func (cardanoAdapter) AddressesEqual(a, b, _ string) bool {
 
 func normalizeCardanoNetwork(network string) (icarus.Network, error) {
 	n := strings.ToLower(strings.TrimSpace(network))
+	if n == "" {
+		return icarus.Network{}, fmt.Errorf("cardano: host network required")
+	}
 	switch n {
-	case "", "preprod", "testnet", "test", "addr_test":
+	case "preprod", "testnet", "test", "addr_test":
 		return icarus.Preprod, nil
 	case "mainnet", "main", "addr":
 		return icarus.Mainnet, nil

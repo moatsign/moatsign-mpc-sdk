@@ -63,12 +63,17 @@ func (cosmosAdapter) BindNetwork(hostNetwork, hostChainID string, body []byte) e
 	if err := json.Unmarshal(body, &plan); err != nil {
 		return err
 	}
+	hostNetwork = strings.TrimSpace(hostNetwork)
+	hostChainID = strings.TrimSpace(hostChainID)
+	if hostNetwork == "" && hostChainID == "" {
+		return fmt.Errorf("cosmos: host network or chain id required")
+	}
 	if hostChainID != "" && plan.ChainID != hostChainID {
 		return fmt.Errorf("cosmos: chain id mismatch plan %q host %q", plan.ChainID, hostChainID)
 	}
-	// Optional HRP binding when host network label is set (default cosmos).
+	// HRP binding when host network label is set (default cosmos).
 	// Celestia uses HRP celestia; plumbing is available via cosmos Bech32HRP.
-	if strings.TrimSpace(hostNetwork) != "" {
+	if hostNetwork != "" {
 		hostHRP := cosmos.HRPFromNetwork(hostNetwork)
 		if from := strings.TrimSpace(plan.FromAddress); from != "" {
 			if _, err := cosmos.DecodeAccAddressHRP(from, hostHRP); err != nil {

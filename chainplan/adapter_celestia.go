@@ -63,6 +63,11 @@ func (celestiaAdapter) BindNetwork(hostNetwork, hostChainID string, body []byte)
 	if err := json.Unmarshal(body, &plan); err != nil {
 		return err
 	}
+	hostNetwork = strings.TrimSpace(hostNetwork)
+	hostChainID = strings.TrimSpace(hostChainID)
+	if hostNetwork == "" && hostChainID == "" {
+		return fmt.Errorf("celestia: host network or chain id required")
+	}
 	if hostChainID != "" && plan.ChainID != hostChainID {
 		return fmt.Errorf("celestia: chain id mismatch plan %q host %q", plan.ChainID, hostChainID)
 	}
@@ -73,7 +78,6 @@ func (celestiaAdapter) BindNetwork(hostNetwork, hostChainID string, body []byte)
 	if strings.HasPrefix(from, "cosmos1") {
 		return fmt.Errorf("celestia: cosmos1 address rejected")
 	}
-	hostNetwork = strings.TrimSpace(hostNetwork)
 	if hostNetwork == "" {
 		hostNetwork = "celestia"
 	}

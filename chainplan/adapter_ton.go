@@ -109,6 +109,8 @@ func (tonAdapter) Address(pub []byte, network string) (string, error) {
 	}
 	return ton.AddressFromPubKey(pub, netID)
 }
+// BindNetwork is intentionally a no-op: TON workchain selection is carried in
+// Address()/plan fields, not a host network label.
 func (tonAdapter) BindNetwork(_, _ string, _ []byte) error { return nil }
 func (tonAdapter) OccupancyKeys(body []byte) ([]Occupancy, error) {
 	if tonIsJetton(body) {

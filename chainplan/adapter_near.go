@@ -229,16 +229,16 @@ func (nearAdapter) AddressesEqual(a, b, _ string) bool {
 func matchNearNetwork(hostNetwork, planNetwork string) error {
 	hostNetwork = strings.ToLower(strings.TrimSpace(hostNetwork))
 	planNetwork = strings.ToLower(strings.TrimSpace(planNetwork))
-	if hostNetwork == "" || planNetwork == "" {
-		return nil
+	if hostNetwork == "" {
+		return fmt.Errorf("near: host network required")
+	}
+	if planNetwork == "" {
+		return fmt.Errorf("near: plan network required")
 	}
 	if !strings.HasPrefix(planNetwork, "near-") {
 		return fmt.Errorf("near: plan network %q is not a near-* label", planNetwork)
 	}
 	if hostNetwork == planNetwork {
-		return nil
-	}
-	if strings.Contains(hostNetwork, planNetwork) || strings.Contains(planNetwork, hostNetwork) {
 		return nil
 	}
 	aliases := map[string]string{

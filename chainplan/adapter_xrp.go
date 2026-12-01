@@ -65,11 +65,16 @@ func (xrpAdapter) BindNetwork(hostNetwork, _ string, body []byte) error {
 	if err := json.Unmarshal(body, &plan); err != nil {
 		return err
 	}
-	if plan.Network == "" || hostNetwork == "" {
-		return nil
+	hostNetwork = strings.TrimSpace(hostNetwork)
+	planNet := strings.TrimSpace(plan.Network)
+	if hostNetwork == "" {
+		return fmt.Errorf("xrp: host network required")
 	}
-	if !strings.EqualFold(plan.Network, hostNetwork) {
-		return fmt.Errorf("xrp: network mismatch plan %q host %q", plan.Network, hostNetwork)
+	if planNet == "" {
+		return fmt.Errorf("xrp: plan network required")
+	}
+	if !strings.EqualFold(planNet, hostNetwork) {
+		return fmt.Errorf("xrp: network mismatch plan %q host %q", planNet, hostNetwork)
 	}
 	return nil
 }

@@ -80,8 +80,11 @@ func (tronAdapter) BindNetwork(hostNetwork, _ string, body []byte) error {
 	}
 	planNet := strings.TrimSpace(plan.Network)
 	hostNetwork = strings.TrimSpace(hostNetwork)
-	if planNet == "" || hostNetwork == "" {
-		return nil
+	if hostNetwork == "" {
+		return fmt.Errorf("tron: host network required")
+	}
+	if planNet == "" {
+		return fmt.Errorf("tron: plan network required")
 	}
 	if !strings.EqualFold(planNet, hostNetwork) {
 		return fmt.Errorf("tron: network mismatch plan %q host %q", planNet, hostNetwork)

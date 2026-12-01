@@ -64,7 +64,7 @@ func (filecoinAdapter) BindNetwork(hostNetwork, _ string, body []byte) error {
 	}
 	hostNetwork = strings.TrimSpace(hostNetwork)
 	if hostNetwork == "" {
-		return nil
+		return fmt.Errorf("filecoin: host network required")
 	}
 	testnet, err := filecoinNetworkIsTest(hostNetwork)
 	if err != nil {

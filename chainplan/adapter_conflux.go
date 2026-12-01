@@ -67,7 +67,7 @@ func (confluxAdapter) BindNetwork(hostNetwork, hostChainID string, body []byte) 
 	}
 	hostNetwork = strings.TrimSpace(hostNetwork)
 	if hostNetwork == "" {
-		return nil
+		return fmt.Errorf("conflux: host network required")
 	}
 	lower := strings.ToLower(hostNetwork)
 	if strings.Contains(lower, "espace") || strings.Contains(lower, "evm") || strings.HasPrefix(lower, "0x") {

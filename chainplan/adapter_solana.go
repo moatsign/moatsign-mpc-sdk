@@ -283,17 +283,17 @@ func (solanaAdapter) AddressesEqual(a, b, _ string) bool {
 func matchSolanaNetwork(hostNetwork, planNetwork string) error {
 	hostNetwork = strings.ToLower(strings.TrimSpace(hostNetwork))
 	planNetwork = strings.ToLower(strings.TrimSpace(planNetwork))
-	if hostNetwork == "" || planNetwork == "" {
-		return nil
+	if hostNetwork == "" {
+		return fmt.Errorf("solana: host network required")
+	}
+	if planNetwork == "" {
+		return fmt.Errorf("solana: plan network required")
 	}
 	if hostNetwork == planNetwork {
 		return nil
 	}
-	if strings.Contains(hostNetwork, planNetwork) || strings.Contains(planNetwork, hostNetwork) {
-		return nil
-	}
 	aliases := map[string]string{
-		"solana": "mainnet", "solana_mainnet": "mainnet", "mainnet-beta": "mainnet",
+		"solana": "mainnet", "solana_mainnet": "mainnet", "solana-mainnet": "mainnet", "mainnet-beta": "mainnet",
 		"solana_testnet": "testnet", "solana-testnet": "testnet",
 		"solana_devnet": "devnet", "solana-devnet": "devnet",
 		"solana_local": "localnet", "solana-local": "localnet", "local": "localnet",

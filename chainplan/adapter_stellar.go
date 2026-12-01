@@ -89,8 +89,11 @@ func (stellarAdapter) AddressesEqual(a, b, _ string) bool {
 func matchStellarNetwork(hostNetwork, planNetwork string) error {
 	hostNetwork = strings.ToLower(strings.TrimSpace(hostNetwork))
 	planNetwork = strings.ToLower(strings.TrimSpace(planNetwork))
-	if hostNetwork == "" || planNetwork == "" {
-		return nil
+	if hostNetwork == "" {
+		return fmt.Errorf("stellar: host network required")
+	}
+	if planNetwork == "" {
+		return fmt.Errorf("stellar: plan network required")
 	}
 	if !strings.HasPrefix(planNetwork, "stellar-") {
 		return fmt.Errorf("stellar: plan network %q is not a stellar-* label", planNetwork)
