@@ -73,10 +73,14 @@ type Request struct {
 	ChainCode, Digest                                                   []byte
 	// DescriptionDigest binds the host activate decision to the pending share
 	// description digest. Required on DKG activate; echoed on DKG query
-	// save-confirm responses.
-	DescriptionDigest            []byte
-	Routes                       map[string]string
+	// save-confirm responses. Also binds Slip10 root-share put/get.
+	DescriptionDigest []byte
+	Routes            map[string]string
 	Algorithm, ExpectedPublicKey string
+	// Slip10ShareIndex / Slip10ShareData carry one Shamir share of a SLIP-0010
+	// root for put_slip10_root / get_slip10_root. Host must not persist these.
+	Slip10ShareIndex int    `json:",omitempty"`
+	Slip10ShareData  []byte `json:",omitempty"`
 }
 type Response struct {
 	State, PublicKey, Signature, Error string
@@ -88,6 +92,10 @@ type Response struct {
 	// Unrecoverable is an explicit attestation that this DKG attempt cannot
 	// recover a share. Timeout and dial failure leave it false.
 	Unrecoverable bool `json:",omitempty"`
+	// Slip10ShareIndex / Slip10ShareData return one root share on get_slip10_root.
+	// Callers must wipe after DerivePublic / DeriveSession.
+	Slip10ShareIndex int    `json:",omitempty"`
+	Slip10ShareData  []byte `json:",omitempty"`
 }
 
 // PartyConfirm is one member's DKG save confirmation.
