@@ -183,15 +183,16 @@ With a SigningPolicy, amount/memo **must** go through facts (known-family tamper
 
 Smoke: `GOWORK=off go test ./transferfacts/ ./aptos/ ./sui/ ./stellar/ ./ton/ ./near/ ./btc/ ./ltc/ -count=1 -timeout 180s`.
 
-External empty-directory re-run (pinned modproxy, no `replace`):
+External empty-directory re-run (pinned SDK, never the node repo):
 
 ```bash
-export ASDF_GOLANG_VERSION=1.26.10 GOWORK=off GOSUMDB=off
-export GOPROXY="file:///path/to/07_moatsign-mpc/deploy/local/modproxy,https://goproxy.cn,direct"
-export GONOSUMDB=github.com/moatsign/moatsign-mpc-sdk
+export ASDF_GOLANG_VERSION=1.26.10 GOWORK=off
 rm -rf /tmp/derivecheck && mkdir -p /tmp/derivecheck
 cp -R /path/to/08_moatsign-mpc-sdk/examples/derivecheck/. /tmp/derivecheck/
-cd /tmp/derivecheck && go mod tidy && go test -count=1 -v .
+cd /tmp/derivecheck
+# Released: drop in-tree replace, then go get github.com/moatsign/moatsign-mpc-sdk@vX.Y.Z
+# Unpublished local: replace onto this SDK checkout (absolute path); never onto 07 or the old modproxy
+go mod tidy && go test -count=1 -v .
 ```
 
 ## Host-client transport (`protocol` / `p2p` / `nodewire`)
@@ -237,7 +238,7 @@ Stable error-class strings live in the Host-client `protocol` package (e.g. `wal
 
 - The SDK **must not** depend on `tss-lib`, `github.com/moatsign/moatsign-mpc`, or private node packages.
 - `p2p` / `protocol` / `nodewire` are Host-client packages aligned with 07 `docs/wire`. They are not a shared library for the node.
-- Module version tags: content-digest pseudo-versions `v0.0.0-dev.r…` (see node repo `deploy/local/modproxy`).
+- Module versions: tag / pin this repo (e.g. `vX.Y.Z` or a content-digest pseudo-version). **Do not** rely on the removed 07 `deploy/local/modproxy`.
 
 ## Eighty-eight-chain capability table
 

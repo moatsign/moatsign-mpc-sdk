@@ -184,15 +184,16 @@ Occupancy：`solana.account`（不得比原生 / `spl_transfer` 更松）。诚�
 
 冒烟：`GOWORK=off go test ./transferfacts/ ./aptos/ ./sui/ ./stellar/ ./ton/ ./near/ ./btc/ ./ltc/ -count=1 -timeout 180s`。
 
-外部空目录复跑（固定 modproxy、无 `replace`）：
+外部空目录复跑（固定 SDK、不指向节点仓）：
 
 ```bash
-export ASDF_GOLANG_VERSION=1.26.10 GOWORK=off GOSUMDB=off
-export GOPROXY="file:///path/to/07_moatsign-mpc/deploy/local/modproxy,https://goproxy.cn,direct"
-export GONOSUMDB=github.com/moatsign/moatsign-mpc-sdk
+export ASDF_GOLANG_VERSION=1.26.10 GOWORK=off
 rm -rf /tmp/derivecheck && mkdir -p /tmp/derivecheck
 cp -R /path/to/08_moatsign-mpc-sdk/examples/derivecheck/. /tmp/derivecheck/
-cd /tmp/derivecheck && go mod tidy && go test -count=1 -v .
+cd /tmp/derivecheck
+# 已发布：删掉仓内 replace，go get github.com/moatsign/moatsign-mpc-sdk@vX.Y.Z
+# 本地未发布：replace 指向本 SDK checkout（绝对路径）；禁止指向 07 或旧 modproxy
+go mod tidy && go test -count=1 -v .
 ```
 
 ## Host 客户端传输（`protocol` / `p2p` / `nodewire`）
@@ -238,7 +239,7 @@ p2p.SetHandler(h, func(s network.Stream) {
 
 - SDK **不得**依赖 `tss-lib`、`github.com/moatsign/moatsign-mpc` 或节点私有包。
 - `p2p` / `protocol` / `nodewire` 是对齐 07 `docs/wire` 的 Host 客户端包，不是给节点用的共享库。
-- 模块版本标签：内容摘要伪版本 `v0.0.0-dev.r…`（见节点仓 `deploy/local/modproxy`）。
+- 模块版本：对本仓打 tag / pin（例如 `vX.Y.Z` 或内容摘要伪版本）。**不要**再依赖已删除的 07 `deploy/local/modproxy`。
 
 ## 八十八链能力表
 

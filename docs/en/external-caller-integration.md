@@ -2,7 +2,7 @@
 
 Module: `github.com/moatsign/moatsign-mpc-sdk`  
 Minimal runnable example: `examples/mincaller`  
-One-shot re-run (node repo): `deploy/local/m3-external-caller.sh`
+Cross-repo black box (node repo): `make g5-blackbox` (build node + mincaller under `GOWORK=off`, one EVM sign over the network)
 
 Chinese edition: [`../zh-CN/外部调用方接入.md`](../zh-CN/外部调用方接入.md).
 
@@ -27,9 +27,9 @@ client, err := mpcsdk.Open(mpcsdk.Config{
 
 - Go **1.26.10**
 - Deployed, routable independent `mpc-node` instances (member multiaddr list)
-- Pinned SDK package (`deploy/local/modproxy` or equivalent file:// / module proxy)
+- Pinned SDK version (released tag / `go get …@vX.Y.Z`; **do not** rely on the removed 07 `deploy/local/modproxy`)
 - **GOWORK=off**; `go.mod` **must not** `replace` `github.com/moatsign/moatsign-mpc` (the node module) and **must not** `go work use` the 07 tree
-- An in-tree example may `replace github.com/moatsign/moatsign-mpc-sdk => ../..` (this SDK only). A copy-out caller pins the SDK and does not `replace` it onto a local tree
+- An in-tree example may `replace github.com/moatsign/moatsign-mpc-sdk => ../..` (this SDK only). A copy-out caller pins a released SDK; for an unpublished local checkout it may `replace` onto this SDK tree only — never onto the node repo
 - Authoritative control-frame contract: 07 `docs/wire`. `nodewire` / `p2p` / `protocol` here are the Host client. In-process lifecycle DTOs have been removed from the SDK and live in the node repository
 
 ## Black box
@@ -39,16 +39,15 @@ client, err := mpcsdk.Open(mpcsdk.Config{
 ## Manual minimal steps
 
 ```bash
-# 1) Pinned SDK, workspace off, no node-module replace
-export GOWORK=off GOSUMDB=off
-export GOPROXY="file:///path/to/modproxy,https://goproxy.cn,direct"
-export GONOSUMDB=github.com/moatsign/moatsign-mpc-sdk
+# 1) Workspace off; do not replace / go work use the node repo
+export GOWORK=off
 
 # 2) Fresh module directory
 mkdir -p /tmp/my-caller && cd /tmp/my-caller
 cp -R /path/to/08_moatsign-mpc-sdk/examples/mincaller/. .
-# go.mod requires the pinned SDK only.
-# Drop the in-tree `replace github.com/moatsign/moatsign-mpc-sdk => ../..`.
+# go.mod requires the SDK only.
+# Released: drop in-tree `replace … => ../..`, then go get github.com/moatsign/moatsign-mpc-sdk@vX.Y.Z
+# Unpublished local: keep/rewrite replace onto this SDK checkout (absolute path); never onto 07.
 # Do not add a replace for github.com/moatsign/moatsign-mpc.
 
 go mod tidy
