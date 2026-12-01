@@ -2,6 +2,7 @@ package filecoin_test
 
 import (
 	"encoding/hex"
+	"encoding/json"
 	"math/big"
 	"strings"
 	"testing"
@@ -56,6 +57,20 @@ func TestPrepareAssembleVerifyRoundTrip(t *testing.T) {
 	}
 	if err := filecoin.VerifySigned(raw, plan); err != nil {
 		t.Fatalf("VerifySigned: %v", err)
+	}
+
+	var push map[string]any
+	if err := json.Unmarshal(raw, &push); err != nil {
+		t.Fatal(err)
+	}
+	msg := push["Message"].(map[string]any)
+	msg["Value"] = "2000000000000000000"
+	tampered, err := json.Marshal(push)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := filecoin.VerifySigned(tampered, plan); err == nil {
+		t.Fatal("VerifySigned accepted value-tampered push JSON")
 	}
 }
 

@@ -1,6 +1,7 @@
 package filecoin
 
 import (
+	"bytes"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
@@ -103,7 +104,9 @@ func Assemble(plan TypedPlanV1, signatures []Signature) ([]byte, error) {
 	return marshalMpoolPushJSON(msg, lockSig)
 }
 
-// VerifySigned checks MpoolPush JSON against the frozen plan.
+// VerifySigned checks MpoolPush JSON against the frozen plan: all MethodSend
+// fields must match MessageFromPlan, Params must be empty, and the signature
+// must verify over BLAKE2b-256(CID(gotMessage)).
 func VerifySigned(raw []byte, plan TypedPlanV1) error {
 	if len(raw) == 0 {
 		return errors.New("filecoin: empty signed message")
@@ -112,11 +115,22 @@ func VerifySigned(raw []byte, plan TypedPlanV1) error {
 	if err != nil {
 		return err
 	}
+	want, err := MessageFromPlan(plan)
+	if err != nil {
+		return err
+	}
 	var body struct {
 		Message struct {
-			From, To, Value string
-			Nonce           uint64
-			Method          uint64
+			Version    uint64 `json:"Version"`
+			To         string `json:"To"`
+			From       string `json:"From"`
+			Nonce      uint64 `json:"Nonce"`
+			Value      string `json:"Value"`
+			GasLimit   int64  `json:"GasLimit"`
+			GasFeeCap  string `json:"GasFeeCap"`
+			GasPremium string `json:"GasPremium"`
+			Method     uint64 `json:"Method"`
+			Params     string `json:"Params"`
 		} `json:"Message"`
 		Signature struct {
 			Type byte   `json:"Type"`
@@ -129,11 +143,49 @@ func VerifySigned(raw []byte, plan TypedPlanV1) error {
 	if body.Signature.Type != SignatureTypeSecp256k1 {
 		return fmt.Errorf("filecoin: signature type %d", body.Signature.Type)
 	}
-	if !strings.EqualFold(body.Message.From, plan.FromAddress) || !strings.EqualFold(body.Message.To, plan.ToAddress) {
-		return fmt.Errorf("filecoin: from/to mismatch")
+	if body.Message.Version != 0 {
+		return fmt.Errorf("filecoin: version %d", body.Message.Version)
 	}
 	if body.Message.Method != MethodSend {
 		return fmt.Errorf("filecoin: method %d", body.Message.Method)
+	}
+	if strings.TrimSpace(body.Message.Params) != "" {
+		return errors.New("filecoin: params must be empty for MethodSend")
+	}
+	gotValue, ok := new(big.Int).SetString(strings.TrimSpace(body.Message.Value), 10)
+	if !ok {
+		return errors.New("filecoin: invalid message value")
+	}
+	gotFeeCap, ok := new(big.Int).SetString(strings.TrimSpace(body.Message.GasFeeCap), 10)
+	if !ok {
+		return errors.New("filecoin: invalid gas fee cap")
+	}
+	gotPremium, ok := new(big.Int).SetString(strings.TrimSpace(body.Message.GasPremium), 10)
+	if !ok {
+		return errors.New("filecoin: invalid gas premium")
+	}
+	got := UnsignedMessage{
+		Version: body.Message.Version, To: body.Message.To, From: body.Message.From,
+		Nonce: body.Message.Nonce, Value: gotValue, GasLimit: body.Message.GasLimit,
+		GasFeeCap: gotFeeCap, GasPremium: gotPremium, Method: body.Message.Method,
+	}
+	if !strings.EqualFold(NormalizeAddress(got.From), NormalizeAddress(want.From)) ||
+		!strings.EqualFold(NormalizeAddress(got.To), NormalizeAddress(want.To)) {
+		return errors.New("filecoin: from/to mismatch vs plan")
+	}
+	if got.Nonce != want.Nonce || got.GasLimit != want.GasLimit || got.Method != want.Method {
+		return errors.New("filecoin: nonce/gas_limit/method mismatch vs plan")
+	}
+	if got.Value.Cmp(want.Value) != 0 || got.GasFeeCap.Cmp(want.GasFeeCap) != 0 || got.GasPremium.Cmp(want.GasPremium) != 0 {
+		return errors.New("filecoin: value/gas fields mismatch vs plan")
+	}
+	cidBytes, err := got.MessageCIDBytes()
+	if err != nil {
+		return err
+	}
+	digest := blake2b.Sum256(cidBytes)
+	if !bytes.Equal(digest[:], prepared.Inputs[0].Payload) {
+		return errors.New("filecoin: message digest mismatch vs prepare")
 	}
 	sig, err := base64.StdEncoding.DecodeString(body.Signature.Data)
 	if err != nil || len(sig) != 65 {
@@ -143,11 +195,7 @@ func VerifySigned(raw []byte, plan TypedPlanV1) error {
 	if err != nil {
 		return err
 	}
-	if err := verifyDigest(pub, prepared.Inputs[0].Payload, sig); err != nil {
-		return err
-	}
-	_ = prepared
-	return nil
+	return verifyDigest(pub, digest[:], sig)
 }
 
 // F1AddressFromUncompressed encodes for network (testnet→t1).

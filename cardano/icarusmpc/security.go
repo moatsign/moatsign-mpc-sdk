@@ -11,7 +11,10 @@ import (
 )
 
 // inProcSecurity provides EnvelopeGuard + broadcast acks for local lab DKG.
-// Production deployments replace this with real peer auth / mTLS.
+//
+// LAB ONLY: party channel keys are derived from PartyID via NewKeyFromSeed.
+// This is deterministic and forgeable — never use as production peer auth.
+// Production Hosts must supply real envelope security (mTLS / pinned keys).
 type inProcSecurity struct {
 	private  map[tss.PartyID]stded25519.PrivateKey
 	verifier tss.BroadcastAckVerifier
