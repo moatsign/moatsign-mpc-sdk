@@ -334,3 +334,109 @@ func TestVerifySignedRejectsTamperedSignature(t *testing.T) {
 		t.Fatal("accepted tampered signature")
 	}
 }
+
+func TestVerifySignedPlanBindsFrozenFields(t *testing.T) {
+	key, err := crypto.GenerateKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	from := crypto.PubkeyToAddress(key.PublicKey).Hex()
+	toA := common.HexToAddress("0x1111111111111111111111111111111111111111").Hex()
+	toB := common.HexToAddress("0x2222222222222222222222222222222222222222").Hex()
+	planA := validEIP1559Plan(from, toA)
+
+	prepA, err := evm.Prepare(planA)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sigA, err := crypto.Sign(prepA.Inputs[0].Payload, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rawA, err := evm.Assemble(planA, []evm.Signature{{InputID: evm.NativeInputID, Sig: sigA}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := evm.VerifySignedPlan(rawA, planA); err != nil {
+		t.Fatalf("honest assemble: %v", err)
+	}
+
+	// Same key, different recipient — sender-only VerifySigned still passes.
+	planB := validEIP1559Plan(from, toB)
+	prepB, err := evm.Prepare(planB)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sigB, err := crypto.Sign(prepB.Inputs[0].Payload, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rawB, err := evm.Assemble(planB, []evm.Signature{{InputID: evm.NativeInputID, Sig: sigB}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := evm.VerifySigned(rawB, from); err != nil {
+		t.Fatalf("sender-only check should still accept substitute: %v", err)
+	}
+	if err := evm.VerifySignedPlan(rawB, planA); err == nil {
+		t.Fatal("VerifySignedPlan accepted substitute recipient")
+	}
+
+	// Value change
+	planValue := planA
+	planValue.Value = "2000000000000000000"
+	prepV, err := evm.Prepare(planValue)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sigV, err := crypto.Sign(prepV.Inputs[0].Payload, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rawV, err := evm.Assemble(planValue, []evm.Signature{{InputID: evm.NativeInputID, Sig: sigV}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := evm.VerifySignedPlan(rawV, planA); err == nil {
+		t.Fatal("VerifySignedPlan accepted substitute value")
+	}
+
+	// Chain id change
+	planChain := planA
+	planChain.ChainID = "1"
+	prepC, err := evm.Prepare(planChain)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sigC, err := crypto.Sign(prepC.Inputs[0].Payload, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rawC, err := evm.Assemble(planChain, []evm.Signature{{InputID: evm.NativeInputID, Sig: sigC}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := evm.VerifySignedPlan(rawC, planA); err == nil {
+		t.Fatal("VerifySignedPlan accepted substitute chain id")
+	}
+
+	// Native vs ERC-20 same from
+	token := common.HexToAddress("0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa").Hex()
+	recipient := common.HexToAddress("0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb").Hex()
+	erc20 := validERC20Plan(from, token, recipient, "1000000")
+	prepE, err := evm.Prepare(erc20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sigE, err := crypto.Sign(prepE.Inputs[0].Payload, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rawE, err := evm.Assemble(erc20, []evm.Signature{{InputID: evm.NativeInputID, Sig: sigE}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := evm.VerifySignedPlan(rawE, planA); err == nil {
+		t.Fatal("VerifySignedPlan accepted ERC-20 raw against native plan")
+	}
+}

@@ -1,6 +1,7 @@
 package evm
 
 import (
+	"bytes"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -151,6 +152,8 @@ func Assemble(plan TransferPlan, signatures []Signature) ([]byte, error) {
 }
 
 // VerifySigned recovers the sender from rawTx and checks it equals expectedFrom.
+// Prefer VerifySignedPlan when a frozen plan is available — sender-only checks
+// do not bind recipient, value, calldata, nonce, or fees.
 func VerifySigned(rawTx []byte, expectedFrom string) error {
 	if len(rawTx) == 0 {
 		return errors.New("empty raw transaction")
@@ -173,6 +176,58 @@ func VerifySigned(rawTx []byte, expectedFrom string) error {
 	}
 	if from != expected {
 		return fmt.Errorf("sender mismatch: got %s want %s", from.Hex(), expected.Hex())
+	}
+	return nil
+}
+
+// VerifySignedPlan checks that rawTx is the signed form of the frozen plan:
+// transaction type, chain id, and sighash must match buildTx(plan), and the
+// recovered sender must equal plan.From.
+func VerifySignedPlan(rawTx []byte, plan TransferPlan) error {
+	prepared, err := Prepare(plan)
+	if err != nil {
+		return err
+	}
+	want, chainID, from, _, _, _, err := buildTx(plan)
+	if err != nil {
+		return err
+	}
+	if len(rawTx) == 0 {
+		return errors.New("empty raw transaction")
+	}
+	got := new(types.Transaction)
+	if err := got.UnmarshalBinary(rawTx); err != nil {
+		return fmt.Errorf("decode raw tx: %w", err)
+	}
+	switch plan.Kind {
+	case KindEIP1559:
+		if got.Type() != types.DynamicFeeTxType {
+			return fmt.Errorf("tx type %d, want dynamic-fee (eip1559)", got.Type())
+		}
+	case KindLegacy:
+		if got.Type() != types.LegacyTxType {
+			return fmt.Errorf("tx type %d, want legacy", got.Type())
+		}
+	default:
+		return fmt.Errorf("unsupported plan kind %q", plan.Kind)
+	}
+	if got.ChainId() == nil || got.ChainId().Cmp(chainID) != 0 {
+		return fmt.Errorf("chain id mismatch: got %v want %s", got.ChainId(), plan.ChainID)
+	}
+	wantHash := Signer(chainID).Hash(want)
+	gotHash := Signer(chainID).Hash(got)
+	if wantHash != gotHash {
+		return errors.New("signed transaction does not match frozen plan")
+	}
+	if len(prepared.Inputs) != 1 || !bytes.Equal(prepared.Inputs[0].Payload, gotHash.Bytes()) {
+		return errors.New("sighash mismatch vs prepare")
+	}
+	sender, err := types.Sender(Signer(got.ChainId()), got)
+	if err != nil {
+		return fmt.Errorf("recover sender: %w", err)
+	}
+	if sender != from {
+		return fmt.Errorf("sender mismatch: got %s want %s", sender.Hex(), from.Hex())
 	}
 	return nil
 }

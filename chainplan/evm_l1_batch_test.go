@@ -118,6 +118,60 @@ func TestEVMBindNetworkRejectsWrongChainIDForAllHubNetworks(t *testing.T) {
 	}
 }
 
+func TestEVMBindNetworkRequiresHostChainID(t *testing.T) {
+	a, err := chainplan.Lookup("evm")
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan := evm.TransferPlan{
+		Kind: evm.KindEIP1559, PlanKind: evm.PlanKindNative,
+		ChainID: "31337", From: "0x2222222222222222222222222222222222222222",
+		To: "0x1111111111111111111111111111111111111111",
+		Value: "1", Gas: 21000, MaxFeePerGas: "1", MaxPriorityFeePerGas: "1",
+	}
+	body, _ := json.Marshal(plan)
+	if err := a.BindNetwork("anvil", "", body); err == nil {
+		t.Fatal("empty host chain id must fail")
+	}
+}
+
+func TestEVMAdapterVerifySignedRejectsSubstituteTx(t *testing.T) {
+	a, err := chainplan.Lookup("evm")
+	if err != nil {
+		t.Fatal(err)
+	}
+	key, err := crypto.GenerateKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	from := crypto.PubkeyToAddress(key.PublicKey).Hex()
+	toA := "0x1111111111111111111111111111111111111111"
+	toB := "0x2222222222222222222222222222222222222222"
+	planA := evm.TransferPlan{
+		Kind: evm.KindEIP1559, PlanKind: evm.PlanKindNative,
+		ChainID: "31337", From: from, To: toA, Value: "1000000000000000000",
+		Nonce: 3, Gas: 21000, MaxFeePerGas: "2000000000", MaxPriorityFeePerGas: "1000000000",
+	}
+	planB := planA
+	planB.To = toB
+	bodyA, _ := json.Marshal(planA)
+	prepB, err := evm.Prepare(planB)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sig, err := crypto.Sign(prepB.Inputs[0].Payload, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rawB, err := evm.Assemble(planB, []evm.Signature{{InputID: evm.NativeInputID, Sig: sig}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := a.VerifySigned(rawB, bodyA); err == nil {
+		t.Fatal("adapter VerifySigned accepted substitute recipient")
+	}
+}
+
 func TestEVMOccupancyKeysIncludeChainID(t *testing.T) {
 	a, err := chainplan.Lookup("evm")
 	if err != nil {

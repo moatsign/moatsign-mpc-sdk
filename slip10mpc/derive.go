@@ -1,6 +1,12 @@
-// Package slip10mpc implements distributed SLIP-0010 CKD for threshold wallets:
-// threshold-shared SLIP-0010 root → DeriveSession (reconstruct-then-local-CKD)
-// with Host-blind root (callers supply shares only; full root never returned).
+// Package slip10mpc provides threshold-shared SLIP-0010 roots and a
+// reconstruct-then-local DeriveSession helper.
+//
+// Honesty: DeriveSession gathers ≥t shares in the caller process, reconstructs
+// the 64-byte root, runs ordinary local hardened CKD, then erases the root.
+// That is NOT networked joint-HMAC CKD (capability candidate A). ChildSeed is
+// returned for optional FROST dealer wrap only; that path must not close
+// hd_status=pass. Prefer wiping ChildSeed after encoding an address
+// (see mpcsdk.DerivePublic).
 //
 // Session isolation: DeriveSessionID is independent of any FROST SignSessionID.
 package slip10mpc
@@ -17,20 +23,22 @@ import (
 const (
 	// ShareTag labels child material for FROST wrap (≠ cardano_icarus).
 	ShareTag = "slip10_child_share_v1"
-	// EngineID labels the slip10mpc distributed-CKD engine.
+	// EngineID is a historical label. The implementation is reconstruct-then-
+	// local CKD, not distributed joint HMAC. Kept stable for evidence pins.
 	EngineID = "distributed_slip10_ed25519_ckd"
 )
 
 // RootShare is one Shamir share of the 64-byte SLIP-0010 root (k‖c).
 type RootShare = Share
 
-// DeriveResult is the public output of a DeriveSession (no root material).
+// DeriveResult is the output of a DeriveSession.
+// ChildSeed is the full 32-byte child private seed — treat as secret; wipe after use.
 type DeriveResult struct {
 	DeriveSessionID string
 	EngineID        string
 	ShareTag        string
 	Path            string
-	ChildSeed       []byte // 32-byte SLIP-0010 child seed (for FROST dealer wrap only)
+	ChildSeed       []byte // 32-byte SLIP-0010 child seed (dealer-wrap / lab only)
 	PublicKey       ed25519.PublicKey
 	RootErased      bool
 }
@@ -54,9 +62,9 @@ func SplitRootFromSeed(seed []byte, n, t int) ([]RootShare, error) {
 	return SplitRoot(root, n, t)
 }
 
-// DeriveSession reconstructs the root from ≥threshold shares, runs SLIP-0010
-// hardened CKD for path, then secure-erases the reconstructed root.
-// Fewer than threshold shares → error (anti below_threshold).
+// DeriveSession reconstructs the root from ≥threshold shares in-process, runs
+// local SLIP-0010 hardened CKD for path, then secure-erases the reconstructed
+// root. This is not a multi-party CKD round. Fewer than threshold shares → error.
 func DeriveSession(sessionID string, shares []RootShare, threshold int, path string) (*DeriveResult, error) {
 	if threshold < 2 {
 		return nil, fmt.Errorf("slip10mpc: threshold must be ≥2")

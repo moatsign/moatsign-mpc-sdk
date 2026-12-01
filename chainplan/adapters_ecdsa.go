@@ -2,6 +2,7 @@ package chainplan
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -62,11 +63,7 @@ func (evmAdapter) VerifySigned(raw, body []byte) error {
 	if err := json.Unmarshal(body, &plan); err != nil {
 		return err
 	}
-	prepared, err := evm.Prepare(plan)
-	if err != nil {
-		return err
-	}
-	return evm.VerifySigned(raw, prepared.ExpectedSender)
+	return evm.VerifySignedPlan(raw, plan)
 }
 func (evmAdapter) Address(pub []byte, _ string) (string, error) {
 	pk, err := crypto.UnmarshalPubkey(pub)
@@ -80,10 +77,14 @@ func (a evmAdapter) BindNetwork(hostNetwork, hostChainID string, body []byte) er
 	if err := json.Unmarshal(body, &plan); err != nil {
 		return err
 	}
-	if hostChainID != "" && plan.ChainID != hostChainID {
+	hostChainID = strings.TrimSpace(hostChainID)
+	if hostChainID == "" {
+		return errors.New("evm: host chain id required")
+	}
+	if plan.ChainID != hostChainID {
 		return fmt.Errorf("chain id mismatch: plan %q host %q", plan.ChainID, hostChainID)
 	}
-	_ = hostNetwork
+	_ = hostNetwork // EVM identity is chain id; network label is advisory.
 	return nil
 }
 func (evmAdapter) OccupancyKeys(body []byte) ([]Occupancy, error) {
@@ -1329,7 +1330,16 @@ func (celestiaAdapter) AddressesEqual(a, b, _ string) bool {
 func mapEVMInputs(in []evm.SigningInput) []Input {
 	out := make([]Input, len(in))
 	for i, s := range in {
-		out[i] = Input{InputID: s.InputID, Payload: s.Payload, ExpectedSender: s.ExpectedSender, Path: s.Path, Scheme: s.Scheme, PayloadKind: s.PayloadKind}
+		out[i] = Input{
+			InputID:        s.InputID,
+			Payload:        s.Payload,
+			ExpectedSender: s.ExpectedSender,
+			KeyRef:         s.KeyRef,
+			Path:           s.Path,
+			ExpectedPubKey: append([]byte(nil), s.ExpectedPubKey...),
+			Scheme:         s.Scheme,
+			PayloadKind:    s.PayloadKind,
+		}
 	}
 	return out
 }

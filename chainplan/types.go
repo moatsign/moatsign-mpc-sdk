@@ -23,12 +23,14 @@ const (
 
 // Input is one ordered signing payload the host must obtain a signature for.
 type Input struct {
-	InputID        string
-	Payload        []byte
-	ExpectedSender string
-	Path           string
-	Scheme         string
-	PayloadKind    string
+	InputID         string
+	Payload         []byte
+	ExpectedSender  string
+	KeyRef          string
+	Path            string
+	ExpectedPubKey  []byte
+	Scheme          string
+	PayloadKind     string
 }
 
 // Signature binds a raw signature to an InputID.
