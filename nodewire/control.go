@@ -57,7 +57,12 @@ func appendRouteTrace(proto libprotocol.ID, dialAddr, actualRemote string) {
 // confirmed absence of a signature — the host should reconcile.
 var ErrUnresolved = errors.New("nodewire: attempt unresolved")
 
+// ControlProtocol is the production Host↔node prepare/start/query/… surface.
+// Do not confuse with p2p.ProtocolID (/moatsign/mpc/1.0.0) used by protocol.*Frame smoke.
 const ControlProtocol libprotocol.ID = "/moatsign/attempt/1"
+
+// RoundProtocol is the production member↔member engine round surface
+// (nodeproc.RoundEnvelope), not protocol.RoundFrame.
 const RoundProtocol libprotocol.ID = "/moatsign/round/1"
 
 type Request struct {

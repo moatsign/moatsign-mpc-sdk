@@ -7,13 +7,15 @@ import (
 	"io"
 )
 
-// ProtocolVersion is the control-frame schema revision carried in JSON bodies.
+// ProtocolVersion is the Frame schema revision carried in JSON bodies.
 const ProtocolVersion uint32 = 1
 
 // MaxFramePayload is the maximum accepted length-prefixed control payload.
 const MaxFramePayload = 1 << 20 // 1 MiB
 
-// FrameType identifies a control message.
+// FrameType identifies a smoke/control message on p2p.ProtocolID (/moatsign/mpc/1.0.0).
+// These frames are NOT the production Host↔node control plane (nodewire on
+// /moatsign/attempt/1) and are NOT protocol/native lifecycle DTOs.
 type FrameType string
 
 const (
@@ -25,14 +27,15 @@ const (
 	FrameBroadcastAck FrameType = "broadcast_ack"
 )
 
-// Header is the common envelope for versioned control messages.
+// Header is the common envelope for versioned *Frame messages.
 type Header struct {
 	Version  uint32    `json:"version"`
 	Type     FrameType `json:"type"`
 	TenantID TenantID  `json:"tenant_id"`
 }
 
-// PrepareFrame asks a node to register a prepared attempt.
+// PrepareFrame is the /moatsign/mpc/1.0.0 smoke prepare schema (hex digests, no
+// FreezeDocument). Production prepare uses nodewire.Request → native.PrepareRequest.
 type PrepareFrame struct {
 	Header
 	Environment       Environment       `json:"environment"`
@@ -52,7 +55,7 @@ type PrepareFrame struct {
 	BindingDigestHex  string            `json:"binding_digest_hex"`
 }
 
-// StartFrame authorizes a prepared attempt to create a protocol instance.
+// StartFrame is the /moatsign/mpc/1.0.0 smoke start schema (not nodewire Start).
 type StartFrame struct {
 	Header
 	Environment      Environment `json:"environment"`
@@ -61,7 +64,7 @@ type StartFrame struct {
 	BindingDigestHex string      `json:"binding_digest_hex"`
 }
 
-// CancelFrame requests stop of an attempt (may arrive before Prepare).
+// CancelFrame is the /moatsign/mpc/1.0.0 smoke cancel schema (not native.CancelRequest).
 type CancelFrame struct {
 	Header
 	Environment      Environment `json:"environment"`
@@ -84,7 +87,8 @@ type ResultFrame struct {
 	BindingDigestHex string      `json:"binding_digest_hex"`
 }
 
-// RoundFrame forwards an opaque engine round payload between members.
+// RoundFrame is the /moatsign/mpc/1.0.0 smoke round schema.
+// Production member rounds use nodeproc.RoundEnvelope on /moatsign/round/1.
 type RoundFrame struct {
 	Header
 	Environment Environment `json:"environment"`

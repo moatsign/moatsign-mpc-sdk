@@ -1,6 +1,7 @@
 // Package native holds in-process lifecycle DTOs for Node.Prepare, Start,
-// Cancel, Discard, and Query.
+// Cancel, Discard, and Query (including FreezeDocument on PrepareRequest).
 //
-// These types are not the production libp2p control surface (nodewire), and
-// they are not the protocol.*Frame smoke schemas.
+// Not the production libp2p control surface: that is nodewire on
+// /moatsign/attempt/1 (and rounds on /moatsign/round/1).
+// Not protocol.*Frame smoke schemas: those ride /moatsign/mpc/1.0.0.
 package native
