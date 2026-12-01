@@ -21,21 +21,24 @@
 
 ## Protocol id
 
-| id | 常量（现行 08） | 角色 |
+| id | 常量 | 角色 |
 | --- | --- | --- |
-| `/moatsign/attempt/1` | `nodewire.ControlProtocol` | **生产** Host↔node 控制面。列 A，进入跨仓向量 |
-| `/moatsign/round/1` | `nodewire.RoundProtocol` | **07 成员间** round（`nodeproc.RoundEnvelope`）。列 B，**不进**跨仓向量 |
-| `/moatsign/mpc/1.0.0` | `p2p.ProtocolID` | smoke（`protocol.*Frame`）。列 C，**不是**生产控制面，**不进**跨仓向量 |
+| `/moatsign/attempt/1` | `ctrlwire.ControlProtocol`（08 客户端仍名 `nodewire.ControlProtocol`） | **生产** Host↔node 控制面。列 A，进入跨仓向量 |
+| `/moatsign/round/1` | `nodeproc.RoundProtocol` | **07 成员间** round（`nodeproc.RoundEnvelope`）。列 B，**不进**跨仓向量 |
+| `/moatsign/mpc/1.0.0` | 08 `p2p.ProtocolID` | smoke（08 `protocol.*Frame`）。列 C，**不是**生产控制面，**不进**跨仓向量 |
 
 生产控制面只认 `/moatsign/attempt/1`。不要把 smoke Frame 或成员间 Round 写成与 attempt 同一套跨仓 schema。
 
 ## 长度前缀帧
 
-现行实现：
+现行实现（07 服务端，行为与原先长度前缀帧一致）：
 
-- `protocol.WriteFrame` / `protocol.ReadFrame`（`08_moatsign-mpc-sdk/protocol/frame.go`）
-- 上限常量 **`protocol.MaxFramePayload`** = `1 << 20`（**1 MiB = 1048576 字节**）
-- `p2p.SendFrame` / `p2p.RecvFrame` 只是上述二者的薄封装。07 生产 `handlers` 今日经 `p2p.RecvFrame` 读控制帧；07 仓内尚无本地 `WriteFrame`
+- `internal/wireframe.WriteFrame` / `ReadFrame`（`SendFrame` / `RecvFrame` 是薄封装）
+- 上限常量 **`wireframe.MaxFramePayload`** = `1 << 20`（**1 MiB = 1048576 字节**）
+- 生产控制类型在 `internal/ctrlwire`（`Request` / `Response`，`ControlProtocol` = `/moatsign/attempt/1`）
+- 成员间 round id 在 `nodeproc.RoundProtocol` = `/moatsign/round/1`（列 B）
+- EVM 充值路径：`ctrlwire.NormalizeEVMDepositPath`
+- 08 客户端仍是 `protocol.WriteFrame` / `protocol.ReadFrame`，须与本仓整帧向量一致
 
 帧布局：
 
