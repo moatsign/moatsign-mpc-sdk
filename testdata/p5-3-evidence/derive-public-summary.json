@@ -13,20 +13,20 @@
   "path_a": {
     "addresses": [
       {
-        "enterprise_address": "addr_test1vzymgq38mtk95jpl707fh3h5w2e26fsdm7x5hxvmesgjpucanuncf",
+        "enterprise_address": "addr_test1vzh4e6qsjanusrtzm5qne03n4vva4tyj3wjqhkpwk52rjxgnsvyrv",
         "network": "preprod",
         "path": "m/1852'/1815'/0'/0/0",
         "path_kind": "A_dealerless_dkg",
-        "payment_pub_hex": "424d121997de6bc694cab190c7f93491bc374df057776330dbaac7865360dfa5",
+        "payment_pub_hex": "8e0f1c16992d9a8413168ab3a42ee9f9f43b52d77a6164ef35961f7c4a695d68",
         "profile": "cardano",
         "wallet_id": "wallet/path-a"
       },
       {
-        "enterprise_address": "addr_test1vpvfevtd5tearhaanmwudtqg3z7vstx94wvzxkyn5z3rftgxxc34n",
+        "enterprise_address": "addr_test1vq7runscdqjh64t7ppgx8eppluka43vtzwt3dc89u4kfzqcse8xd6",
         "network": "preprod",
         "path": "m/1852'/1815'/0'/1/0",
         "path_kind": "A_dealerless_dkg",
-        "payment_pub_hex": "fa3766a42ceb289f98858721f86ed3ae8c1c48a2e8dfba6265cdf26c12a75bc6",
+        "payment_pub_hex": "93550d769817afa2243926d55f67af3811db072f3e82e2b6df12cd89cf14a2a6",
         "profile": "cardano",
         "wallet_id": "wallet/path-a"
       }

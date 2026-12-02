@@ -1,10 +1,10 @@
 {
-  "account_xpub_hex": "1405a29067be956ed57bcf810f2750263591cc6fd8d4a16f2e81e125d8f98d7a6584014fd98312365327f7df65f9450421be0f2a23e6323f04e3d5618ba86363",
-  "chain_code_hex": "6584014fd98312365327f7df65f9450421be0f2a23e6323f04e3d5618ba86363",
+  "account_xpub_hex": "c5d078f16cf4cf63e14d8675f72cc4a8a7912754073dfd8900c43727dd845188f3db5d4782d33af7ff09c5c4fd304a0d4fd761969611722e282a25b44ef27831",
+  "chain_code_hex": "f3db5d4782d33af7ff09c5c4fd304a0d4fd761969611722e282a25b44ef27831",
   "engine_id": "cardano_icarus",
   "honesty": "Path A dealerless DKG: random account scalar + XOR chain code; NOT BIP39/Yoroi/signer same-entropy address; account_index is a wallet label only",
-  "keygen_session_id": "9a15cac5ec1515361a1185e705f43445fd236b0d3bbaa8e628a9d97bb756ab6f",
-  "keygen_transcript": "93f5ea6afb1c82ae4a4582e50f668c59c28772927a1179800093f4fe307a95fb",
+  "keygen_session_id": "a63f15e6244fcc741d28354e280e08aed2dc86eec818a8cf9567da41cee66ba8",
+  "keygen_transcript": "bb905b24717bcce287d1762a9d9e95c31d63b3db054ed9baf0ccc3e5ca74fadb",
   "matrix_axes": "pending_lab",
   "n": 3,
   "not_yoroi_same_addr": true,
@@ -18,16 +18,16 @@
       "role": 0,
       "index": 0,
       "path": "m/1852'/1815'/0'/0/0",
-      "pub_hex": "cab38822d148f8900fa79410518a92f97534261a1d6a32a76624f920690d28a7",
-      "address": "addr_test1vpdy7r4hcjueujg5fd0uur62mjadtx4260kp886rh7t628qzuq3mx",
+      "pub_hex": "0e1c58658bfd971b87a71f2b40ae52f0167a1ec4de17128e8ed41a7807aaaf68",
+      "address": "addr_test1vqzk45ed665vghxyam9r4sneqnd06xjtg5u4m8p7kvsyzrctpjcq4",
       "network": "preprod"
     },
     {
       "role": 1,
       "index": 0,
       "path": "m/1852'/1815'/0'/1/0",
-      "pub_hex": "d335c0bfc87379c40f2f7270a3882766e1923b350978718ea22a138816ffb7f7",
-      "address": "addr_test1vzaypt5p0kual4f9r9p7p3yfezdeu0jh24aujas6lx70jjch9tljz",
+      "pub_hex": "015449c932bd523f23a62babbc8527e256005f64646b6d6c9f6fac6087db4c37",
+      "address": "addr_test1vq0j49tzdhf3wtlzu85fnfvut6vfkkwqgn7cqq7hqlk2factdtv8w",
       "network": "preprod"
     }
   ],

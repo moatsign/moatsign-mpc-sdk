@@ -11,7 +11,7 @@
   "package": "P5-2",
   "parties_agree_xpub": true,
   "path_kind": "B_trusted_dealer_import",
-  "plan_hash_hex": "70097ad165128e809c50f108bdbc6fdda9bdf8fca809bb14d726f7bb7771ddf3",
+  "plan_hash_hex": "5244681cd90ffb97f3175175b899c278b0c98173188583ae9efcc46377f07769",
   "schema": "moatsign.p5_2_path_b.v1",
   "share_schema": "cardano_icarus_account_share_v1",
   "soft_derive_smoke": [
