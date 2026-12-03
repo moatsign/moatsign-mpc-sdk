@@ -105,6 +105,8 @@ type Response struct {
 	// Callers must wipe after DerivePublic / DeriveSession.
 	Slip10ShareIndex int    `json:",omitempty"`
 	Slip10ShareData  []byte `json:",omitempty"`
+	// WalletPublicMaterial is Cardano icarus account pub + chain code (shape A).
+	WalletPublicMaterial *WalletPublicMaterial `json:",omitempty"`
 }
 
 // PartyConfirm is one member's DKG save confirmation.
@@ -115,12 +117,14 @@ type PartyConfirm struct {
 	PeerID            string
 	PublicKey         string
 	DescriptionDigest []byte
+	WalletPublicMaterial WalletPublicMaterial
 }
 
 // DKGSaveSet is the all-n save-confirm result. Confirms has one entry per frozen member.
 type DKGSaveSet struct {
 	PublicKey         string
 	DescriptionDigest []byte
+	WalletPublicMaterial WalletPublicMaterial
 	Confirms          []PartyConfirm
 }
 
@@ -389,10 +393,16 @@ func CollectDKG(ctx context.Context, h host.Host, req Request) (Response, error)
 	if err != nil {
 		return Response{}, err
 	}
+	var wm *WalletPublicMaterial
+	if !WalletMaterialEmpty(set.WalletPublicMaterial) {
+		m := set.WalletPublicMaterial
+		wm = &m
+	}
 	return Response{
-		State:             "succeeded",
-		PublicKey:         set.PublicKey,
-		DescriptionDigest: append([]byte(nil), set.DescriptionDigest...),
+		State:                "succeeded",
+		PublicKey:            set.PublicKey,
+		DescriptionDigest:    append([]byte(nil), set.DescriptionDigest...),
+		WalletPublicMaterial: wm,
 	}, nil
 }
 
@@ -616,6 +626,8 @@ func assembleSaveSet(req Request, results []Response) (DKGSaveSet, bool, error) 
 	seenPeer := map[string]string{}
 	incomplete := false
 	var canon PartyConfirm
+	var materialCanon WalletPublicMaterial
+	materialSeen := false
 	for i, name := range req.Signers {
 		r := results[i]
 		if r.MemberID != "" && r.MemberID != name {
@@ -635,11 +647,25 @@ func assembleSaveSet(req Request, results []Response) (DKGSaveSet, bool, error) 
 			}
 			seenPeer[peerID] = name
 		}
+		mat := walletMaterialFromResponse(r)
+		if !WalletMaterialEmpty(mat) {
+			if materialSeen {
+				if !WalletMaterialEqual(mat, materialCanon) {
+					return DKGSaveSet{}, false, fmt.Errorf("inconsistent wallet public material from %s", name)
+				}
+			} else {
+				materialCanon = mat
+				materialSeen = true
+			}
+		} else if materialSeen {
+			return DKGSaveSet{}, false, fmt.Errorf("missing wallet public material from %s", name)
+		}
 		c := PartyConfirm{
-			MemberID:          name,
-			PeerID:            peerID,
-			PublicKey:         r.PublicKey,
-			DescriptionDigest: append([]byte(nil), r.DescriptionDigest...),
+			MemberID:             name,
+			PeerID:               peerID,
+			PublicKey:            r.PublicKey,
+			DescriptionDigest:    append([]byte(nil), r.DescriptionDigest...),
+			WalletPublicMaterial: mat,
 		}
 		if canon.MemberID == "" {
 			canon = c
@@ -654,9 +680,10 @@ func assembleSaveSet(req Request, results []Response) (DKGSaveSet, bool, error) 
 		return DKGSaveSet{}, false, nil
 	}
 	return DKGSaveSet{
-		PublicKey:         canon.PublicKey,
-		DescriptionDigest: append([]byte(nil), canon.DescriptionDigest...),
-		Confirms:          confirms,
+		PublicKey:            canon.PublicKey,
+		DescriptionDigest:    append([]byte(nil), canon.DescriptionDigest...),
+		WalletPublicMaterial: materialCanon,
+		Confirms:             confirms,
 	}, true, nil
 }
 

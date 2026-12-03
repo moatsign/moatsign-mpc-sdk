@@ -62,12 +62,26 @@
 | `[]byte` | `encoding/json` 编成 **base64 字符串**。`nil` → `null`；非 nil 空切片 → `""`。二者不得混用。`cancel_req` 同时钉住这两种写法 |
 | 其它切片（如 `[]string`） | `nil` → `null`；空切片 → `[]`。不得混用。`query_req` 的 `Members` 为 `null` |
 | 键名 | 无 `json` tag 的导出字段用 `encoding/json` 默认名（字段名本身）。改名即破坏性 |
-| `omitempty` | 只作用于带该 tag 的字段。现行 `nodewire.Request`：`Slip10ShareIndex`、`Slip10ShareData`（`json:",omitempty"`）。现行 `nodewire.Response`：`DescriptionDigest`、`MemberID`、`Unrecoverable`、`Slip10ShareIndex`、`Slip10ShareData`。无 tag 的零值**仍出现** |
+| `omitempty` | 只作用于带该 tag 的字段。现行 `nodewire.Request`：`Slip10ShareIndex`、`Slip10ShareData`（`json:",omitempty"`）。现行 `nodewire.Response`：`DescriptionDigest`、`MemberID`、`Unrecoverable`、`Slip10ShareIndex`、`Slip10ShareData`、`WalletPublicMaterial`。无 tag 的零值**仍出现** |
 | HTML 转义 | 保持 Go 默认：`json.Marshal` 会把 `&` `<` `>` 转成 `\u0026` `\u003c` `\u003e`。禁止为了「好看」关闭 `SetEscapeHTML`。`error_resp` 钉住这三条转义 |
 
 `AttemptKind` 字符串：`"dkg"` / `"sign"`。slip10 控制动作的 `Kind` 为 `"slip10_root"`（与 `nodewire.PutSlip10RootShare` / `GetSlip10RootShare` 一致）。字段留在列 A。
 
 破坏性变更：同时升 `/moatsign/attempt/N` 与 freeze codec 标签 `nodewire.Request/json-vN`（envelope 仍嵌控制请求时）。只加旧端可忽略的字段、且契约写明允许时，可以留在同一 attempt id。
+
+### WalletPublicMaterial（形态 A，P6）
+
+Cardano Path-A DKG save-confirm 可携带嵌套对象 **`WalletPublicMaterial`**（`Response` 与 08 `CollectDKG` 聚合结果同形）。子字段 **snake_case** JSON，与 `icarusmpc.WalletDescriptor` 命名对齐：
+
+| JSON 子字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `public_key` | 小写 hex 字符串 | 32B Ed25519 账户公钥（`account_public_key_hex`） |
+| `chain_code` | 小写 hex 字符串 | 32B chain code（`chain_code_hex`） |
+| `engine_id` | 字符串 | 如 `cardano_icarus` |
+| `share_schema` | 字符串 | 如 `cardano_icarus_account_share_v1` |
+| `account_index` | 数字 | CIP-1852 账户标签；**无** `omitempty` |
+
+**兼容：** `Response.WalletPublicMaterial` 为 **指针** + `json:",omitempty"`（`nil` 时旧帧无该键）；嵌套 struct 内 `account_index` **无** `omitempty`，以便 account `0` 仍在 Cardano 帧中出现。未实现 Cardano 的节点保持 `nil`。08 `CollectDKG`：若任一方返回非空 material，各方须一致；全空保持既有 ECDSA/FROST 行为。`DescriptionDigest` 仍由 canonical WalletDescriptor JSON 定义（本 WP 不填值）。
 
 ## v1 向量清单
 
@@ -84,6 +98,7 @@
 | `query_req.bin` | Request | `query` / `sign`；`Path=0/0`；`Members` 与 `Routes` 为 `null` |
 | `query_resp.bin` | Response | sign 成功：`State=succeeded`，`Signature` 为字符串 |
 | `query_dkg_resp.bin` | Response | DKG save-confirm：`PublicKey` + `DescriptionDigest` + `MemberID` |
+| `query_dkg_cardano_resp.bin` | Response | 同上 + `WalletPublicMaterial`（hex pub/chain、`engine_id`、`share_schema`、`account_index:0`） |
 | `cancel_req.bin` | Request | `cancel`；`ChainCode=null`，`Digest=""`（nil 与空 `[]byte`） |
 | `cancel_resp.bin` | Response | `State=cancelled` |
 | `discard_req.bin` | Request | `discard` / `dkg`，带 `DescriptionDigest` |

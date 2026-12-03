@@ -38,6 +38,7 @@ func vectorCases() []frameCase {
 		{name: "start_resp", state: "started"},
 		{name: "query_resp", state: "succeeded"},
 		{name: "query_dkg_resp", state: "succeeded"},
+		{name: "query_dkg_cardano_resp", state: "succeeded"},
 		{name: "cancel_resp", state: "cancelled"},
 		{name: "discard_resp", state: "discarded"},
 		{name: "activate_resp", state: "succeeded"},
@@ -217,6 +218,23 @@ func assertResponsePin(t *testing.T, name string, got nodewire.Response, body []
 	case "query_dkg_resp", "activate_resp", "discard_resp":
 		if len(got.DescriptionDigest) != 32 || got.MemberID == "" {
 			t.Fatalf("digest %d member %q", len(got.DescriptionDigest), got.MemberID)
+		}
+	case "query_dkg_cardano_resp":
+		if len(got.DescriptionDigest) != 32 || got.MemberID != "node-a" {
+			t.Fatalf("digest %d member %q", len(got.DescriptionDigest), got.MemberID)
+		}
+		if got.WalletPublicMaterial == nil {
+			t.Fatal("missing WalletPublicMaterial")
+		}
+		m := *got.WalletPublicMaterial
+		if nodewire.WalletMaterialEmpty(m) || m.EngineID != "cardano_icarus" || m.ShareSchema != "cardano_icarus_account_share_v1" {
+			t.Fatalf("material %+v", m)
+		}
+		if len(m.PublicKey) != 64 || len(m.ChainCode) != 64 {
+			t.Fatalf("hex lengths pub=%d chain=%d", len(m.PublicKey), len(m.ChainCode))
+		}
+		if !bytes.Contains(body, []byte(`"WalletPublicMaterial":{`)) {
+			t.Fatal("nested object pin missing")
 		}
 	case "get_slip10_root_resp":
 		if got.Slip10ShareIndex != 1 || string(got.Slip10ShareData) != "slip10-share-fixture" {
