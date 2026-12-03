@@ -1,4 +1,4 @@
-// shared_memo chains (TON / Stellar / Algorand) are not path-HD.
+// shared_memo chains (TON / Stellar / Algorand / Hedera) are not path-HD.
 // DerivePublic must return ErrNotDerivable — deposit addressing uses a shared
 // receive address plus memo/tag at the product layer.
 package main
@@ -21,7 +21,7 @@ func runSharedMemoNotDerivable() error {
 		return err
 	}
 	defer c.Close()
-	for _, prof := range []string{"ton", "stellar", "algorand"} {
+	for _, prof := range []string{"ton", "stellar", "algorand", "hedera"} {
 		_, err := c.DerivePublic(context.Background(), mpcsdk.DerivePublicRequest{
 			ParentPub: parent, ChainCode: chain, Path: "0/0",
 			Profile: prof, Network: "testnet",

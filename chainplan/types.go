@@ -72,6 +72,7 @@ const (
 	OccupancyNearAccessKey   = "near.access_key"
 	OccupancyStellarAccount  = "stellar.account"
 	OccupancyAlgorandAccount = "algorand.account"
+	OccupancyHederaAccount   = "hedera.account"
 )
 
 // Adapter owns one chain family's frozen-plan contract.

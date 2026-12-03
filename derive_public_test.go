@@ -137,14 +137,14 @@ func TestDerivePublicUnsupportedProfile(t *testing.T) {
 }
 
 func TestDerivePublicSharedMemoFROSTStillNotDerivable(t *testing.T) {
-	// ton/stellar/algorand remain shared_memo — not path HD.
+	// ton/stellar/algorand/hedera remain shared_memo — not path HD.
 	parent, chain := vectorAccount(t)
 	c, err := mpcsdk.Open(mpcsdk.Config{TenantID: "demo"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer c.Close()
-	for _, prof := range []string{"ton", "stellar", "algorand"} {
+	for _, prof := range []string{"ton", "stellar", "algorand", "hedera"} {
 		_, err := c.DerivePublic(context.Background(), mpcsdk.DerivePublicRequest{
 			ParentPub: parent, ChainCode: chain, Path: "0/0",
 			Profile: prof, Network: "testnet",

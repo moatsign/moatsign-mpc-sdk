@@ -54,7 +54,7 @@ var slip10FrostProfiles = map[string]struct{}{
 // Slip10RootShares (engine A); never accepts a naked full root from Host.
 // Cardano Icarus: account XPub soft Derive(role).Derive(index) only —
 // never long-lived full XPrv assembly for address derivation.
-// Other FROST profiles (ton/stellar/algorand) remain ErrNotDerivable.
+// Other FROST profiles (ton/stellar/algorand/hedera) remain ErrNotDerivable.
 func (c *Client) DerivePublic(ctx context.Context, req DerivePublicRequest) (*DerivedPublic, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err

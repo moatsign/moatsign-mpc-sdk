@@ -67,7 +67,7 @@ func (r *Registry) All() []Adapter {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	out := make([]Adapter, 0, len(r.byName))
-	for _, name := range []string{"evm", "btc", "ltc", "dash", "bch", "doge", "kaspa", "ckb", "tron", "xrp", "cosmos", "filecoin", "conflux_core", "celestia", "solana", "stellar", "ton", "algorand", "sui", "aptos", "movement", "near", "cardano"} {
+	for _, name := range []string{"evm", "btc", "ltc", "dash", "bch", "doge", "kaspa", "ckb", "tron", "xrp", "cosmos", "filecoin", "conflux_core", "celestia", "solana", "stellar", "ton", "algorand", "hedera", "sui", "aptos", "movement", "near", "cardano"} {
 		if a, ok := r.byName[name]; ok {
 			out = append(out, a)
 		}
@@ -103,6 +103,7 @@ func Default() *Registry {
 			stellarAdapter{},
 			tonAdapter{},
 			algorandAdapter{},
+			hederaAdapter{},
 			suiAdapter{},
 			aptosAdapter{},
 			movementAdapter{},

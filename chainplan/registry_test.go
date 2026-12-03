@@ -29,6 +29,7 @@ func TestLookupProfiles(t *testing.T) {
 		{"near", "near", chainplan.AlgorithmFrost, chainplan.SchemeEd25519},
 		{"cardano", "cardano", chainplan.AlgorithmCardanoIcarus, chainplan.SchemeEd25519},
 		{"cardano_icarus", "cardano", chainplan.AlgorithmCardanoIcarus, chainplan.SchemeEd25519},
+		{"hedera", "hedera", chainplan.AlgorithmFrost, chainplan.SchemeEd25519},
 	}
 	for _, tc := range cases {
 		a, err := chainplan.Lookup(tc.profile)
@@ -73,10 +74,10 @@ func TestRecognizeDispatch(t *testing.T) {
 
 func TestAllRegistered(t *testing.T) {
 	all := chainplan.Default().All()
-	if len(all) != 23 {
-		t.Fatalf("want 23 adapters, got %d", len(all))
+	if len(all) != 24 {
+		t.Fatalf("want 24 adapters, got %d", len(all))
 	}
-	for _, want := range []string{"dash", "bch", "doge", "kaspa", "ckb", "filecoin", "conflux_core", "celestia", "aptos", "movement", "near", "cardano"} {
+	for _, want := range []string{"dash", "bch", "doge", "kaspa", "ckb", "filecoin", "conflux_core", "celestia", "aptos", "movement", "near", "cardano", "hedera"} {
 		if _, err := chainplan.Lookup(want); err != nil {
 			t.Fatalf("lookup %s: %v", want, err)
 		}
