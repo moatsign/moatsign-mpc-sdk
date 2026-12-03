@@ -16,10 +16,12 @@ const (
 const (
 	NetworkMainnet = "aptos-mainnet"
 	NetworkTestnet = "aptos-testnet"
+	NetworkDevnet  = "aptos-devnet"
 	NetworkLocal   = "aptos-local"
 )
 
 // Native u8 chain IDs (Aptos family).
+// Devnet chain ID is not pinned here — it resets; plan.ChainID must match live /v1.
 const (
 	ChainIDMainnet = 1
 	ChainIDTestnet = 2

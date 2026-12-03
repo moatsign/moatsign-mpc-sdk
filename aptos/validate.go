@@ -24,9 +24,9 @@ func validatePlan(plan TransferPlan, family familyKind) error {
 	switch family {
 	case familyAptos:
 		switch net {
-		case NetworkMainnet, NetworkTestnet, NetworkLocal:
+		case NetworkMainnet, NetworkTestnet, NetworkDevnet, NetworkLocal:
 		default:
-			return fmt.Errorf("aptos: network must be %s, %s or %s", NetworkMainnet, NetworkTestnet, NetworkLocal)
+			return fmt.Errorf("aptos: network must be %s, %s, %s or %s", NetworkMainnet, NetworkTestnet, NetworkDevnet, NetworkLocal)
 		}
 	case familyMovement:
 		switch net {
@@ -41,10 +41,18 @@ func validatePlan(plan TransferPlan, family familyKind) error {
 	}
 	switch family {
 	case familyAptos:
-		if chainID != ChainIDTestnet && chainID != ChainIDMainnet {
-			return fmt.Errorf("aptos: chainId must be %d or %d", ChainIDTestnet, ChainIDMainnet)
+		switch net {
+		case NetworkDevnet:
+			// Devnet chain ID resets; never allow mainnet id under a non-mainnet label.
+			if chainID == ChainIDMainnet {
+				return fmt.Errorf("aptos: %s must not use mainnet chainId %d", NetworkDevnet, ChainIDMainnet)
+			}
+		default:
+			if chainID != ChainIDTestnet && chainID != ChainIDMainnet {
+				return fmt.Errorf("aptos: chainId must be %d or %d", ChainIDTestnet, ChainIDMainnet)
+			}
+			// Local fixtures may still use testnet chain id 2.
 		}
-		// Local fixtures may still use testnet chain id 2.
 	case familyMovement:
 		if chainID != 250 && chainID != 126 {
 			return fmt.Errorf("movement: chainId must be 250 (testnet) or 126 (mainnet)")

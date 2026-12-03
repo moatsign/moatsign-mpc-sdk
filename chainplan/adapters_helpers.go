@@ -145,6 +145,7 @@ func matchAptosFamilyNetwork(family, hostNetwork, planNetwork string) error {
 	aliases := map[string]string{
 		"aptos": "aptos-mainnet", "aptos_mainnet": "aptos-mainnet", "aptos-mainnet": "aptos-mainnet",
 		"aptos_testnet": "aptos-testnet", "aptos-testnet": "aptos-testnet",
+		"aptos_devnet": "aptos-devnet", "aptos-devnet": "aptos-devnet",
 		"aptos_local": "aptos-local", "aptos-local": "aptos-local", "local": "aptos-local",
 		"movement": "movement-mainnet", "movement_mainnet": "movement-mainnet", "movement-mainnet": "movement-mainnet",
 		"movement_testnet": "movement-testnet", "movement-testnet": "movement-testnet",
