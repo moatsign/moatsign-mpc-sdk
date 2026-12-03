@@ -32,6 +32,8 @@ func vectorCases() []frameCase {
 		{name: "cancel_req", req: true, action: "cancel"},
 		{name: "discard_req", req: true, action: "discard"},
 		{name: "activate_req", req: true, action: "activate"},
+		{name: "prepare_reshare_req", req: true, action: "prepare"},
+		{name: "activate_reshare_req", req: true, action: "activate"},
 		{name: "put_slip10_root_req", req: true, action: "put_slip10_root"},
 		{name: "get_slip10_root_req", req: true, action: "get_slip10_root"},
 		{name: "prepare_resp", state: "prepared"},
@@ -39,6 +41,7 @@ func vectorCases() []frameCase {
 		{name: "query_resp", state: "succeeded"},
 		{name: "query_dkg_resp", state: "succeeded"},
 		{name: "query_dkg_cardano_resp", state: "succeeded"},
+		{name: "query_reshare_resp", state: "succeeded"},
 		{name: "cancel_resp", state: "cancelled"},
 		{name: "discard_resp", state: "discarded"},
 		{name: "activate_resp", state: "succeeded"},
@@ -193,6 +196,13 @@ func assertRequestPin(t *testing.T, name string, got nodewire.Request, body []by
 		if got.DescriptionDigest != nil || !bytes.Contains(body, []byte(`"DescriptionDigest":null`)) {
 			t.Fatal("Request.DescriptionDigest is not omitempty")
 		}
+	case "prepare_reshare_req", "activate_reshare_req":
+		if got.Kind != "reshare" || got.FromEpoch != 1 || got.Epoch != 2 {
+			t.Fatalf("reshare pin Kind=%q FromEpoch=%d Epoch=%d", got.Kind, got.FromEpoch, got.Epoch)
+		}
+		if !bytes.Contains(body, []byte(`"FromEpoch":1`)) || !bytes.Contains(body, []byte(`"Kind":"reshare"`)) {
+			t.Fatal("reshare FromEpoch/Kind wire pin missing")
+		}
 	case "get_slip10_root_req":
 		if got.Slip10ShareIndex != 0 || got.Slip10ShareData != nil || bytes.Contains(body, []byte("Slip10Share")) {
 			t.Fatal("zero slip10 fields must be omitted")
@@ -215,7 +225,7 @@ func assertResponsePin(t *testing.T, name string, got nodewire.Response, body []
 		if got.Signature != "sig-fixture-att-sign-1" {
 			t.Fatalf("Signature=%q", got.Signature)
 		}
-	case "query_dkg_resp", "activate_resp", "discard_resp":
+	case "query_dkg_resp", "query_reshare_resp", "activate_resp", "discard_resp":
 		if len(got.DescriptionDigest) != 32 || got.MemberID == "" {
 			t.Fatalf("digest %d member %q", len(got.DescriptionDigest), got.MemberID)
 		}

@@ -64,13 +64,16 @@ type PrepareBinding struct {
 	OperationID        OperationID
 	AttemptID          AttemptID
 	SessionID          SessionID
-	Epoch              uint64
+	Epoch              uint64 // to_epoch for reshare; current epoch for dkg/sign
 	CoordinatorPeerID  CoordinatorPeerID
 	Members            []NodeID
-	Path               string // empty for DKG; EVM deposit path for sign
-	PlanDigest         []byte // 32-byte plan digest for sign; empty for DKG
-	InputID            string // empty for DKG / single-input defaults
+	Path               string // empty for DKG/reshare; EVM deposit path for sign
+	PlanDigest         []byte // 32-byte plan digest for sign; empty for DKG/reshare
+	InputID            string // empty for DKG / reshare / single-input defaults
 	AuthorizationUntil int64  // unix ms; 0 if unset
+	// FromEpoch is required for OperationKind=reshare (source epoch N).
+	// Encoded only for reshare so dkg/sign digests stay stable.
+	FromEpoch uint64
 }
 
 // Validate performs basic structural checks before encoding.
@@ -108,6 +111,14 @@ func (b PrepareBinding) Validate() error {
 	}
 	if len(b.PlanDigest) != 0 && len(b.PlanDigest) != sha256.Size {
 		return fmt.Errorf("plan_digest: want %d bytes", sha256.Size)
+	}
+	if b.OperationKind == OpKindReshare {
+		if b.FromEpoch == 0 {
+			return fmt.Errorf("from_epoch: required for reshare")
+		}
+		if b.Epoch != b.FromEpoch+1 {
+			return fmt.Errorf("epoch: reshare to_epoch must be from_epoch+1")
+		}
 	}
 	return nil
 }
@@ -148,6 +159,10 @@ func (b PrepareBinding) CanonicalBytes() ([]byte, error) {
 	e.BytesField(b.PlanDigest)
 	e.String(b.InputID)
 	e.Uint64(uint64(b.AuthorizationUntil))
+	// Reshare appends from_epoch so N→N+1 is bound; dkg/sign omit to keep goldens.
+	if b.OperationKind == OpKindReshare {
+		e.Uint64(b.FromEpoch)
+	}
 	return e.Bytes(), nil
 }
 

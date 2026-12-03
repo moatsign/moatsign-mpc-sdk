@@ -5,24 +5,27 @@ import (
 	"strings"
 )
 
-// AttemptKind distinguishes DKG vs sign attempts on the Host-client control plane.
+// AttemptKind distinguishes DKG vs sign vs reshare attempts on the Host-client control plane.
 // String values are stable wire tokens aligned with 07 docs/wire; do not rename lightly.
 type AttemptKind string
 
 const (
-	AttemptDKG  AttemptKind = "dkg"
-	AttemptSign AttemptKind = "sign"
+	AttemptDKG     AttemptKind = "dkg"
+	AttemptSign    AttemptKind = "sign"
+	AttemptReshare AttemptKind = "reshare"
 )
 
-// ParseAttemptKind accepts wire tokens "dkg" / "sign" (case-insensitive).
+// ParseAttemptKind accepts wire tokens "dkg" / "sign" / "reshare" (case-insensitive).
 func ParseAttemptKind(raw string) (AttemptKind, error) {
 	switch AttemptKind(strings.ToLower(strings.TrimSpace(raw))) {
 	case AttemptDKG:
 		return AttemptDKG, nil
 	case AttemptSign:
 		return AttemptSign, nil
+	case AttemptReshare:
+		return AttemptReshare, nil
 	default:
-		return "", fmt.Errorf("attempt kind must be dkg or sign")
+		return "", fmt.Errorf("attempt kind must be dkg, sign, or reshare")
 	}
 }
 

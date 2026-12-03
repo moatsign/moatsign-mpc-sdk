@@ -1,6 +1,7 @@
 package nodewire
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"errors"
@@ -139,6 +140,58 @@ func TestCoordinateDKGRequiresAllSaveConfirms(t *testing.T) {
 	})
 	if err == nil || !errors.Is(err, ErrUnresolved) {
 		t.Fatalf("want unresolved when a party lacks save confirm, got %v", err)
+	}
+}
+
+func TestCoordinateReshareAllConfirmsThenActivate(t *testing.T) {
+	prev := callFn
+	t.Cleanup(func() { callFn = prev })
+
+	digest := []byte{7, 7, 7, 7}
+	var sawFrom atomic.Int32
+	activated := 0
+	callFn = func(_ context.Context, _ host.Host, addr string, req Request) (Response, error) {
+		if req.Kind != "reshare" {
+			t.Fatalf("want Kind=reshare, got %q", req.Kind)
+		}
+		if req.FromEpoch != 1 || req.Epoch != 2 {
+			t.Fatalf("epochs From=%d Epoch=%d", req.FromEpoch, req.Epoch)
+		}
+		sawFrom.Add(1)
+		switch req.Action {
+		case "prepare", "start":
+			return Response{State: "started"}, nil
+		case "query":
+			return Response{State: "succeeded", PublicKey: "pk-same", DescriptionDigest: digest}, nil
+		case "activate":
+			activated++
+			return Response{State: "succeeded", PublicKey: "pk-same", DescriptionDigest: digest}, nil
+		default:
+			return Response{}, errors.New(req.Action)
+		}
+	}
+
+	bind := bytes.Repeat([]byte{0x33}, 32)
+	got, err := Coordinate(context.Background(), nil, Request{
+		Kind: "reshare", FromEpoch: 1, Epoch: 2, Threshold: 2,
+		Members: []string{"a", "b"}, Signers: []string{"a", "b"},
+		Digest: bind, Routes: map[string]string{"a": "a", "b": "b"},
+	})
+	if err != nil {
+		t.Fatalf("Coordinate reshare: %v", err)
+	}
+	if got.PublicKey != "pk-same" || activated != 2 || sawFrom.Load() == 0 {
+		t.Fatalf("got %+v activated=%d saw=%d", got, activated, sawFrom.Load())
+	}
+}
+
+func TestCollectReshareRejectsBadEpochs(t *testing.T) {
+	_, err := CollectReshare(context.Background(), nil, Request{
+		Kind: "reshare", FromEpoch: 1, Epoch: 3,
+		Members: []string{"a"}, Signers: []string{"a"}, Routes: map[string]string{"a": "a"},
+	})
+	if err == nil || !strings.Contains(err.Error(), "FromEpoch+1") {
+		t.Fatalf("want epoch validation error, got %v", err)
 	}
 }
 

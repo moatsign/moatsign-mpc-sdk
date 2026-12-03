@@ -62,10 +62,12 @@
 | `[]byte` | `encoding/json` 编成 **base64 字符串**。`nil` → `null`；非 nil 空切片 → `""`。二者不得混用。`cancel_req` 同时钉住这两种写法 |
 | 其它切片（如 `[]string`） | `nil` → `null`；空切片 → `[]`。不得混用。`query_req` 的 `Members` 为 `null` |
 | 键名 | 无 `json` tag 的导出字段用 `encoding/json` 默认名（字段名本身）。改名即破坏性 |
-| `omitempty` | 只作用于带该 tag 的字段。现行 `nodewire.Request`：`Slip10ShareIndex`、`Slip10ShareData`（`json:",omitempty"`）。现行 `nodewire.Response`：`DescriptionDigest`、`MemberID`、`Unrecoverable`、`Slip10ShareIndex`、`Slip10ShareData`、`WalletPublicMaterial`。无 tag 的零值**仍出现** |
+| `omitempty` | 只作用于带该 tag 的字段。现行 `Request`：`FromEpoch`、`Slip10ShareIndex`、`Slip10ShareData`（`json:",omitempty"`）。现行 `Response`：`DescriptionDigest`、`MemberID`、`Unrecoverable`、`Slip10ShareIndex`、`Slip10ShareData`、`WalletPublicMaterial`、`NodeInfo`。无 tag 的零值**仍出现** |
 | HTML 转义 | 保持 Go 默认：`json.Marshal` 会把 `&` `<` `>` 转成 `\u0026` `\u003c` `\u003e`。禁止为了「好看」关闭 `SetEscapeHTML`。`error_resp` 钉住这三条转义 |
 
-`AttemptKind` 字符串：`"dkg"` / `"sign"`。slip10 控制动作的 `Kind` 为 `"slip10_root"`（与 `nodewire.PutSlip10RootShare` / `GetSlip10RootShare` 一致）。字段留在列 A。
+`AttemptKind` 字符串：`"dkg"` / `"sign"` / `"reshare"`。slip10 控制动作的 `Kind` 为 `"slip10_root"`（与 `nodewire.PutSlip10RootShare` / `GetSlip10RootShare` 一致）。字段留在列 A。
+
+**reshare（K-Rot）：** `Kind=reshare`；`Epoch` = **to_epoch（N+1）**；`FromEpoch` = **source epoch N**（`json:",omitempty"`，仅 reshare 非零）。Activate 时节点校验 pending 组公钥 == active@FromEpoch。
 
 破坏性变更：同时升 `/moatsign/attempt/N` 与 freeze codec 标签 `nodewire.Request/json-vN`（envelope 仍嵌控制请求时）。只加旧端可忽略的字段、且契约写明允许时，可以留在同一 attempt id。
 
@@ -81,7 +83,7 @@ Cardano Path-A DKG save-confirm 可携带嵌套对象 **`WalletPublicMaterial`**
 | `share_schema` | 字符串 | 如 `cardano_icarus_account_share_v1` |
 | `account_index` | 数字 | CIP-1852 账户标签；**无** `omitempty` |
 
-**兼容：** `Response.WalletPublicMaterial` 为 **指针** + `json:",omitempty"`（`nil` 时旧帧无该键）；嵌套 struct 内 `account_index` **无** `omitempty`，以便 account `0` 仍在 Cardano 帧中出现。未实现 Cardano 的节点保持 `nil`。08 `CollectDKG`：若任一方返回非空 material，各方须一致；全空保持既有 ECDSA/FROST 行为。`DescriptionDigest` 仍由 canonical WalletDescriptor JSON 定义（本 WP 不填值）。
+**兼容：** `Response.WalletPublicMaterial` 为 **指针** + `json:",omitempty"`（`nil` 时旧帧无该键）；嵌套 struct 内 `account_index` **无** `omitempty`，以便 account `0` 仍在 Cardano 帧中出现。ECDSA/FROST 节点保持 `nil`。**WP-1d：** 生产 `cardano_icarus` 节点在 DKG save-confirm `query` 时从 pending/active share 的 persisted description **填充** material（含 32B hex `chain_code`）；08 `CollectDKG` 聚合契约不变（任一方非空则各方须一致；全空保持既有行为）。`DescriptionDigest` 仍从既有 pending 行回传。
 
 ## v1 向量清单
 
@@ -105,6 +107,9 @@ Cardano Path-A DKG save-confirm 可携带嵌套对象 **`WalletPublicMaterial`**
 | `discard_resp.bin` | Response | `State=discarded`，带回 digest 与 `MemberID` |
 | `activate_req.bin` | Request | `activate` / `dkg`，`DescriptionDigest` + `ExpectedPublicKey` |
 | `activate_resp.bin` | Response | `State=succeeded`，`PublicKey` + digest + `MemberID` |
+| `prepare_reshare_req.bin` | Request | `prepare` / `reshare`；`FromEpoch=1`，`Epoch=2`（to）；`DescriptionDigest` 为 `null` |
+| `activate_reshare_req.bin` | Request | `activate` / `reshare`；`FromEpoch=1`，`Epoch=2`；digest + `ExpectedPublicKey` |
+| `query_reshare_resp.bin` | Response | reshare save-confirm：同 DKG 形（`PublicKey` + digest + `MemberID`） |
 | `put_slip10_root_req.bin` | Request | `put_slip10_root` / `slip10_root`；`Slip10ShareIndex=1` 与 share 字节 |
 | `put_slip10_root_resp.bin` | Response | 成功回执带 index，不回 share 明文 |
 | `get_slip10_root_req.bin` | Request | `get_slip10_root`；index/data 为零，omitempty 不出现 |
@@ -121,11 +126,13 @@ Cardano Path-A DKG save-confirm 可携带嵌套对象 **`WalletPublicMaterial`**
 
 | 列 | 内容 | 跨仓？ |
 | --- | --- | --- |
-| **A · 跨仓契约** | 长度前缀帧（本页）；生产控制 `Request` / `Response` 的字段语义与上表编码；`/moatsign/attempt/1`；`AttemptKind` `"dkg"` / `"sign"`；EVM 充值路径规范化（今日 `protocol.NormalizeEVMDepositPath`）；保留的 slip10 控制字段 | **是** — 双实现 + 黄金向量。07 服务端编解码以后落在新建包（方案 §3.4，**不是本 D1**）；08 保持 Host 侧客户端 |
+| **A · 跨仓契约** | 长度前缀帧（本页）；生产控制 `Request` / `Response` 的字段语义与上表编码；`/moatsign/attempt/1`；`AttemptKind` `"dkg"` / `"sign"` / `"reshare"`（+ `FromEpoch`）；EVM 充值路径规范化（今日 `protocol.NormalizeEVMDepositPath`）；保留的 slip10 控制字段 | **是** — 双实现 + 黄金向量。07 服务端编解码以后落在新建包（方案 §3.4，**不是本 D1**）；08 保持 Host 侧客户端 |
 | **B · 07 独有** | `protocol/native`（进程内 Prepare/Start/…，无 json tag）；`nodeproc.RoundEnvelope` + `/moatsign/round/1`；`moatsign.attempt_freeze.v1` 落盘信封（codec 标签 `nodewire.Request/json-v1`）；成员间 `Exchange` | **否** — 不进 08，不加跨仓向量 |
 | **C · 08 独有** | `nodewire.Coordinate` / `Collect` / Host 编排（含 Host 侧 activate 编排）；smoke `protocol.*Frame` + `/moatsign/mpc/1.0.0`；Host 侧 `PrepareBinding` 摘要（节点只把 `BindingDigest` 当不透明字节） | **否** — 不进 07 |
 
-列 A 的控制动作名（Prepare / Start / Query / Cancel / Discard / Activate 以及 slip10 put/get）在 v1 做成**整帧**向量。这与列 C 的 Host 编排函数不是同一件事：向量编码的是线上 `Request`/`Response`，不是把 `Coordinate` 源码双拷进 07。
+列 A 的控制动作名（Prepare / Start / Query / Cancel / Discard / Activate、slip10 put/get，以及只读 `node_info`）在 v1 做成**整帧**向量（`node_info` 本波未钉新金向量，靠 `omitempty` 兼容）。这与列 C 的 Host 编排函数不是同一件事：向量编码的是线上 `Request`/`Response`，不是把 `Coordinate` 源码双拷进 07。
+
+`node_info` / `GET /v1/node-info`：**只读运维清单**，按构造不含密钥碎片；不等于可签证明。
 
 ## 变更流程
 

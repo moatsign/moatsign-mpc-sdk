@@ -22,8 +22,9 @@ type CoordinatorPeerID string
 
 // Well-known operation kinds for the first protocol revision.
 const (
-	OpKindDKG  OperationKind = "dkg"
-	OpKindSign OperationKind = "sign"
+	OpKindDKG     OperationKind = "dkg"
+	OpKindSign    OperationKind = "sign"
+	OpKindReshare OperationKind = "reshare"
 )
 
 // ValidateTenantID rejects empty IDs and leading/trailing whitespace.

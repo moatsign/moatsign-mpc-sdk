@@ -4,6 +4,8 @@
 
 ## v1
 
+- 2026-12-03：**K-Rot-3 reshare** — `AttemptKind` 增加 `"reshare"`；`Request.FromEpoch`（`omitempty`，source epoch N；`Epoch`=to_epoch N+1）。旧 dkg/sign 向量字节不变（`FromEpoch=0` 省略）。新增金向量 `prepare_reshare_req` / `activate_reshare_req` / `query_reshare_resp`。生产 protocol id **未升**，仍是 `/moatsign/attempt/1`。
+- 2026-12-03：**node_info（只读运维）** — `Request.Action=node_info`；`Response.NodeInfo` 为 `*SafeNodeInfo`（`omitempty`/`nil` 保持旧向量字节不变）。字段白名单：name/env/build/engines/resources/load/protocols；**不含**份额、Slip10、钱包列表、公钥。另：HTTP `GET /v1/node-info` 与 healthz 同口、同一 builder。生产 protocol id **未升**。
 - 2026-12-02：**WalletPublicMaterial（形态 A）** — `Response.WalletPublicMaterial` 为指向嵌套对象的**指针**（`omitempty`/`nil` 保持旧向量字节不变）；子字段 snake_case：`public_key`、`chain_code`（**小写 hex**，与顶层 `PublicKey` 及 `icarusmpc.WalletDescriptor` 的 `account_public_key_hex` / `chain_code_hex` 对齐）、`engine_id`、`share_schema`、`account_index`（`uint32`，**无** `omitempty`，以便 account `0` 仍可钉住）。整块与顶层 `WalletPublicMaterial` 字段带 `omitempty`；全零/空时整对象不出现，**ECDSA/FROST 旧向量字节不变**。新增金向量 `query_dkg_cardano_resp`。生产 protocol id **未升**，仍是 `/moatsign/attempt/1`。
 - 2026-12-01：写入 `testdata/wire/v1/` 整帧黄金向量。生产 protocol id **未升**，仍是 `/moatsign/attempt/1`。
 - 每个 `*.bin` 由现行 `protocol.WriteFrame` 生成：4 字节 uint32 大端长度 + `encoding/json.Marshal` 默认输出（`EscapeHTML` 保持开启；`omitempty` 只作用于带该 tag 的字段）。
@@ -22,6 +24,9 @@
 | `cancel_req.bin` / `cancel_resp.bin` | Cancel（`cancel_req` 钉住 `[]byte` 的 null 与 `""`） |
 | `discard_req.bin` / `discard_resp.bin` | Discard |
 | `activate_req.bin` / `activate_resp.bin` | Activate |
+| `prepare_reshare_req.bin` | Prepare（reshare；`FromEpoch`） |
+| `activate_reshare_req.bin` | Activate（reshare） |
+| `query_reshare_resp.bin` | reshare save-confirm Response |
 | `put_slip10_root_req.bin` / `put_slip10_root_resp.bin` | `put_slip10_root` |
 | `get_slip10_root_req.bin` / `get_slip10_root_resp.bin` | `get_slip10_root` |
 | `error_resp.bin` | 默认 EscapeHTML（`\u0026` `\u003c` `\u003e`） |

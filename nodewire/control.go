@@ -77,9 +77,11 @@ const RoundProtocol libprotocol.ID = "/moatsign/round/1"
 type Request struct {
 	Action, Tenant, Environment, Wallet, Operation, Attempt, Kind, Path string
 	Epoch                                                               uint64
-	Threshold                                                           int
-	Members, Signers                                                    []string
-	ChainCode, Digest                                                   []byte
+	// FromEpoch is required for Kind=reshare (source epoch N). Epoch is to_epoch (N+1).
+	FromEpoch                    uint64 `json:",omitempty"`
+	Threshold                    int
+	Members, Signers             []string
+	ChainCode, Digest            []byte
 	// DescriptionDigest binds the host activate decision to the pending share
 	// description digest. Required on DKG activate; echoed on DKG query
 	// save-confirm responses. Also binds Slip10 root-share put/get.
@@ -107,6 +109,8 @@ type Response struct {
 	Slip10ShareData  []byte `json:",omitempty"`
 	// WalletPublicMaterial is Cardano icarus account pub + chain code (shape A).
 	WalletPublicMaterial *WalletPublicMaterial `json:",omitempty"`
+	// NodeInfo is filled only for action=node_info (read-only ops inventory).
+	NodeInfo *NodeInfo `json:",omitempty"`
 }
 
 // PartyConfirm is one member's DKG save confirmation.
@@ -281,7 +285,9 @@ func Coordinate(ctx context.Context, h host.Host, req Request) (Response, error)
 	if len(req.Signers) == 0 {
 		return Response{}, fmt.Errorf("no participants")
 	}
-	if strings.EqualFold(strings.TrimSpace(req.Kind), "dkg") {
+	kind := strings.ToLower(strings.TrimSpace(req.Kind))
+	switch kind {
+	case "dkg":
 		// Convenience path: collect all-n save confirms, then activate all-n.
 		// Authority hosts that must persist the activate decision BEFORE notify
 		// should call CollectDKG then ActivateDKG separately.
@@ -295,8 +301,21 @@ func Coordinate(ctx context.Context, h host.Host, req Request) (Response, error)
 			return Response{}, err
 		}
 		return result, nil
+	case "reshare":
+		// Same two-phase shape as DKG; validates FromEpoch/to_epoch + binding digest.
+		result, err := CollectReshare(ctx, h, req)
+		if err != nil {
+			return Response{}, err
+		}
+		req.ExpectedPublicKey = result.PublicKey
+		req.DescriptionDigest = append([]byte(nil), result.DescriptionDigest...)
+		if err := ActivateReshare(ctx, h, req); err != nil {
+			return Response{}, err
+		}
+		return result, nil
+	default:
+		return coordinateSign(ctx, h, req)
 	}
-	return coordinateSign(ctx, h, req)
 }
 
 // ValidateDKGRoster requires participants to be exactly the frozen member set.
@@ -389,7 +408,24 @@ func peerIDFromRoute(addr string) (string, error) {
 // persist the activate decision first. The canonical Response is the shared
 // public key and description digest; per-member rows are on CollectDKGParties.
 func CollectDKG(ctx context.Context, h host.Host, req Request) (Response, error) {
-	set, err := CollectDKGParties(ctx, h, req)
+	req.Kind = "dkg"
+	return CollectCeremony(ctx, h, req)
+}
+
+// CollectReshare is CollectDKG for Kind=reshare (FromEpoch=N, Epoch=N+1).
+// Host must assert returned PublicKey equals the active@FromEpoch group key
+// before ActivateReshare.
+func CollectReshare(ctx context.Context, h host.Host, req Request) (Response, error) {
+	if err := ValidateReshareRequest(req); err != nil {
+		return Response{}, err
+	}
+	req.Kind = "reshare"
+	return CollectCeremony(ctx, h, req)
+}
+
+// CollectCeremony collects all-n save confirms for Kind dkg or reshare.
+func CollectCeremony(ctx context.Context, h host.Host, req Request) (Response, error) {
+	set, err := CollectCeremonyParties(ctx, h, req)
 	if err != nil {
 		return Response{}, err
 	}
@@ -411,10 +447,27 @@ func CollectDKG(ctx context.Context, h host.Host, req Request) (Response, error)
 // carries a peer id. A participant set that is not the frozen member set is
 // rejected before any control call.
 func CollectDKGParties(ctx context.Context, h host.Host, req Request) (DKGSaveSet, error) {
+	req.Kind = "dkg"
+	return CollectCeremonyParties(ctx, h, req)
+}
+
+// CollectReshareParties is CollectDKGParties for Kind=reshare.
+func CollectReshareParties(ctx context.Context, h host.Host, req Request) (DKGSaveSet, error) {
+	if err := ValidateReshareRequest(req); err != nil {
+		return DKGSaveSet{}, err
+	}
+	req.Kind = "reshare"
+	return CollectCeremonyParties(ctx, h, req)
+}
+
+// CollectCeremonyParties collects one save confirm per frozen member for dkg|reshare.
+func CollectCeremonyParties(ctx context.Context, h host.Host, req Request) (DKGSaveSet, error) {
 	if err := ValidateDKGRoster(req.Members, req.Signers); err != nil {
 		return DKGSaveSet{}, err
 	}
-	req.Kind = "dkg"
+	kind := ceremonyKind(req.Kind)
+	req.Kind = kind
+	label := kind
 	results := make([]Response, len(req.Signers))
 	var lastBatchErr error
 	for _, action := range []string{"prepare", "start", "query"} {
@@ -434,15 +487,31 @@ func CollectDKGParties(ctx context.Context, h host.Host, req Request) (DKGSaveSe
 	}
 	missing := missingSaveMembers(req.Signers, results)
 	if lastBatchErr != nil {
-		return DKGSaveSet{}, fmt.Errorf("%w: dkg save confirm missing for %s: %v", ErrUnresolved, strings.Join(missing, ","), lastBatchErr)
+		return DKGSaveSet{}, fmt.Errorf("%w: %s save confirm missing for %s: %v", ErrUnresolved, label, strings.Join(missing, ","), lastBatchErr)
 	}
-	return DKGSaveSet{}, fmt.Errorf("%w: dkg save confirm missing for %s", ErrUnresolved, strings.Join(missing, ","))
+	return DKGSaveSet{}, fmt.Errorf("%w: %s save confirm missing for %s", ErrUnresolved, label, strings.Join(missing, ","))
 }
 
 // ActivateDKG notifies every signer to activate the pending share bound to
 // req.DescriptionDigest. All n must succeed; partial success is unresolved.
 func ActivateDKG(ctx context.Context, h host.Host, req Request) error {
-	_, err := ActivateDKGReceipts(ctx, h, req)
+	req.Kind = "dkg"
+	return ActivateCeremony(ctx, h, req)
+}
+
+// ActivateReshare activates pending reshare shares (Kind=reshare) on all members.
+func ActivateReshare(ctx context.Context, h host.Host, req Request) error {
+	if err := ValidateReshareRequest(req); err != nil {
+		return err
+	}
+	req.Kind = "reshare"
+	return ActivateCeremony(ctx, h, req)
+}
+
+// ActivateCeremony notifies every signer to activate the pending share bound to
+// req.DescriptionDigest for Kind dkg or reshare.
+func ActivateCeremony(ctx context.Context, h host.Host, req Request) error {
+	_, err := ActivateCeremonyReceipts(ctx, h, req)
 	return err
 }
 
@@ -451,6 +520,21 @@ func ActivateDKG(ctx context.Context, h host.Host, req Request) error {
 // receipts it has and still refuse to publish. Roster mismatches are rejected
 // before any activate call.
 func ActivateDKGReceipts(ctx context.Context, h host.Host, req Request) ([]ActivateReceipt, error) {
+	req.Kind = "dkg"
+	return ActivateCeremonyReceipts(ctx, h, req)
+}
+
+// ActivateReshareReceipts is ActivateDKGReceipts for Kind=reshare.
+func ActivateReshareReceipts(ctx context.Context, h host.Host, req Request) ([]ActivateReceipt, error) {
+	if err := ValidateReshareRequest(req); err != nil {
+		return nil, err
+	}
+	req.Kind = "reshare"
+	return ActivateCeremonyReceipts(ctx, h, req)
+}
+
+// ActivateCeremonyReceipts returns one receipt per member that actually activated.
+func ActivateCeremonyReceipts(ctx context.Context, h host.Host, req Request) ([]ActivateReceipt, error) {
 	if err := ValidateDKGRoster(req.Members, req.Signers); err != nil {
 		return nil, err
 	}
@@ -460,7 +544,7 @@ func ActivateDKGReceipts(ctx context.Context, h host.Host, req Request) ([]Activ
 	if strings.TrimSpace(req.ExpectedPublicKey) == "" {
 		return nil, fmt.Errorf("activate requires ExpectedPublicKey")
 	}
-	req.Kind = "dkg"
+	req.Kind = ceremonyKind(req.Kind)
 	results := make([]Response, len(req.Signers))
 	callErr := batchCall(ctx, h, &req, results, "activate")
 	receipts := make([]ActivateReceipt, 0, len(req.Signers))
@@ -505,6 +589,28 @@ func ActivateDKGReceipts(ctx context.Context, h host.Host, req Request) ([]Activ
 	return receipts, nil
 }
 
+func ceremonyKind(raw string) string {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "reshare":
+		return "reshare"
+	default:
+		return "dkg"
+	}
+}
+
+func validateReshareEpochs(req Request) error {
+	if req.FromEpoch == 0 {
+		return fmt.Errorf("reshare requires FromEpoch")
+	}
+	if req.Epoch == 0 {
+		return fmt.Errorf("reshare requires Epoch (to_epoch)")
+	}
+	if req.Epoch != req.FromEpoch+1 {
+		return fmt.Errorf("reshare Epoch %d must be FromEpoch+1 (%d)", req.Epoch, req.FromEpoch+1)
+	}
+	return nil
+}
+
 // DiscardDKGReceipts notifies every frozen member to seal the attempt.
 // A member that already discarded returns that original state. Partial
 // receipts are returned with an error so the host can store what it has
@@ -516,7 +622,7 @@ func DiscardDKGReceipts(ctx context.Context, h host.Host, req Request) ([]Discar
 	if len(req.DescriptionDigest) == 0 {
 		return nil, fmt.Errorf("discard requires DescriptionDigest")
 	}
-	req.Kind = "dkg"
+	req.Kind = ceremonyKind(req.Kind)
 	results := make([]Response, len(req.Signers))
 	callErr := batchCall(ctx, h, &req, results, "discard")
 	receipts := make([]DiscardReceipt, 0, len(req.Signers))

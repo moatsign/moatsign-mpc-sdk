@@ -14,6 +14,8 @@ import (
 const (
 	ActionPutSlip10Root = "put_slip10_root"
 	ActionGetSlip10Root = "get_slip10_root"
+	// ActionNodeInfo is a read-only ops inventory (no shares / no Sign/DKG).
+	ActionNodeInfo = "node_info"
 )
 
 // Slip10RootShare is one Shamir share of a 64-byte SLIP-0010 root (k‖c).

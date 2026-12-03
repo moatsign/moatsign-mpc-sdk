@@ -17,4 +17,6 @@ const (
 	ErrCategoryNotSupported            = "not_supported"
 	ErrCategoryStorage                 = "storage"
 	ErrCategoryReconciling             = "reconciling"
+	ErrCategoryBindingDigestRequired   = "binding_digest_required"
+	ErrCategoryInvalidBindingDigest    = "invalid_binding_digest"
 )
