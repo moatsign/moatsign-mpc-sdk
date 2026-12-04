@@ -7,3 +7,7 @@ is 08-only.
 08 does not import 07. nodewire.DigestForSign is the duplicated algorithm
 (D-Indep). These fixtures are not a wire-frame re-pin; testdata/wire/v1 is
 unchanged until CA-3.
+
+Any change to DigestForSign or these fixtures must land in 07 and 08 together;
+run workspace `make digest-selfcheck` (or `../scripts/sync-ctrl-digest-check.sh`
+plus bilateral `go test`) before merge. One-sided edits break Host/Node ctrlauth.

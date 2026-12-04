@@ -108,7 +108,9 @@ type DerivePublicRequest struct {
 	// If Path's account' differs, DerivePublic fails (no silent remap).
 	CardanoAccount *uint32
 
-	// Threshold shares of a SLIP-0010 root (Host never holds the full seed).
+	// Threshold shares of a SLIP-0010 root for lab / reconstruct-then-local only.
+	// Creation briefly holds the full seed in the coordinator; production Host
+	// frost+hd_root Create/Derive is closed (use local_deposit for five-chain deposit).
 	Slip10RootShares      []Slip10RootShare
 	Slip10Threshold       int
 	Slip10DeriveSessionID string // optional; defaults generated

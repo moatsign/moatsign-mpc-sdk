@@ -1,12 +1,15 @@
 // Package slip10mpc provides threshold-shared SLIP-0010 roots and a
 // reconstruct-then-local DeriveSession helper.
 //
+// Status: lab / closed for production Host. MoatSign production frost+hd_root
+// CreateWallet / DeriveSlip10Public reject this track; five-chain deposit uses
+// Host local_deposit. Do not raise hd_status=pass.
+//
 // Honesty: DeriveSession gathers ≥t shares in the caller process, reconstructs
 // the 64-byte root, runs ordinary local hardened CKD, then erases the root.
 // That is NOT networked joint-HMAC CKD (capability candidate A). ChildSeed is
-// returned for optional FROST dealer wrap only; that path must not close
-// hd_status=pass. Prefer wiping ChildSeed after encoding an address
-// (see mpcsdk.DerivePublic).
+// returned for optional FROST dealer wrap only. Prefer wiping ChildSeed after
+// encoding an address (see mpcsdk.DerivePublic).
 //
 // Session isolation: DeriveSessionID is independent of any FROST SignSessionID.
 package slip10mpc

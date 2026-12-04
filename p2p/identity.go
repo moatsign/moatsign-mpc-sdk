@@ -14,6 +14,9 @@ import (
 // LoadOrCreateIdentity loads a protobuf-encoded libp2p private key from path.
 // If the file is missing, it generates an Ed25519 identity, writes it with mode
 // 0600, and returns the new key and peer ID.
+//
+// Lab/compat only: production Host must use LoadOrCreateSealedIdentity (MSID +
+// AES-256-GCM). Plaintext identity is not the production Host default path.
 func LoadOrCreateIdentity(path string) (crypto.PrivKey, peer.ID, error) {
 	if path == "" {
 		return nil, "", errors.New("p2p: identity path required")
@@ -47,6 +50,7 @@ func LoadOrCreateIdentity(path string) (crypto.PrivKey, peer.ID, error) {
 }
 
 // LoadIdentity loads an existing protobuf-encoded libp2p private key from path.
+// Lab/compat only; production Host uses sealed identity files (see LoadOrCreateSealedIdentity).
 func LoadIdentity(path string) (crypto.PrivKey, peer.ID, error) {
 	if path == "" {
 		return nil, "", errors.New("p2p: identity path required")
