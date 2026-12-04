@@ -27,6 +27,7 @@ type frameCase struct {
 func vectorCases() []frameCase {
 	return []frameCase{
 		{name: "prepare_req", req: true, action: "prepare"},
+		{name: "prepare_req_ctrlauth", req: true, action: "prepare"},
 		{name: "start_req", req: true, action: "start"},
 		{name: "query_req", req: true, action: "query"},
 		{name: "cancel_req", req: true, action: "cancel"},
@@ -195,6 +196,29 @@ func assertRequestPin(t *testing.T, name string, got nodewire.Request, body []by
 	case "prepare_req":
 		if got.DescriptionDigest != nil || !bytes.Contains(body, []byte(`"DescriptionDigest":null`)) {
 			t.Fatal("Request.DescriptionDigest is not omitempty")
+		}
+		if got.Ts != 0 || len(got.Nonce) != 0 || len(got.Sig) != 0 || bytes.Contains(body, []byte(`"Ts"`)) {
+			t.Fatal("unsigned prepare_req must omit Ts/Nonce/Sig")
+		}
+	case "prepare_req_ctrlauth":
+		if got.DescriptionDigest != nil || !bytes.Contains(body, []byte(`"DescriptionDigest":null`)) {
+			t.Fatal("Request.DescriptionDigest is not omitempty")
+		}
+		if got.Ts != 1700000000 || len(got.Nonce) != 32 || len(got.Sig) != 64 {
+			t.Fatalf("ctrlauth pin ts=%d nonce=%d sig=%d", got.Ts, len(got.Nonce), len(got.Sig))
+		}
+		for i, b := range got.Nonce {
+			if b != byte(i+1) {
+				t.Fatalf("nonce[%d]=%d", i, b)
+			}
+		}
+		for i, b := range got.Sig {
+			if b != 0 {
+				t.Fatalf("sig[%d]=%d", i, b)
+			}
+		}
+		if !bytes.Contains(body, []byte(`"Ts":1700000000`)) || !bytes.Contains(body, []byte(`"Nonce":"AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA="`)) {
+			t.Fatal("ctrlauth wire pin missing")
 		}
 	case "prepare_reshare_req", "activate_reshare_req":
 		if got.Kind != "reshare" || got.FromEpoch != 1 || got.Epoch != 2 {

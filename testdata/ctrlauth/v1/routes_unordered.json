@@ -1,0 +1,26 @@
+{
+  "Action": "prepare",
+  "Tenant": "demo",
+  "Environment": "local",
+  "Wallet": "wallet-1",
+  "Operation": "op-dkg-1",
+  "Attempt": "att-dkg-1",
+  "Kind": "dkg",
+  "Path": "",
+  "Epoch": 1,
+  "Threshold": 2,
+  "Members": ["node-a", "node-b", "node-c"],
+  "Signers": ["node-a", "node-b", "node-c"],
+  "ChainCode": null,
+  "Digest": null,
+  "DescriptionDigest": null,
+  "Routes": {
+    "node-c": "/ip4/127.0.0.1/tcp/7003/p2p/12D3KooWNodeC",
+    "node-a": "/ip4/127.0.0.1/tcp/7001/p2p/12D3KooWNodeA",
+    "node-b": "/ip4/127.0.0.1/tcp/7002/p2p/12D3KooWNodeB"
+  },
+  "Algorithm": "",
+  "ExpectedPublicKey": "",
+  "Ts": 1700000000,
+  "Nonce": "AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA="
+}

@@ -10,6 +10,7 @@ package nodewire
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -78,20 +79,28 @@ type Request struct {
 	Action, Tenant, Environment, Wallet, Operation, Attempt, Kind, Path string
 	Epoch                                                               uint64
 	// FromEpoch is required for Kind=reshare (source epoch N). Epoch is to_epoch (N+1).
-	FromEpoch                    uint64 `json:",omitempty"`
-	Threshold                    int
-	Members, Signers             []string
-	ChainCode, Digest            []byte
+	FromEpoch         uint64 `json:",omitempty"`
+	Threshold         int
+	Members, Signers  []string
+	ChainCode, Digest []byte
 	// DescriptionDigest binds the host activate decision to the pending share
 	// description digest. Required on DKG activate; echoed on DKG query
 	// save-confirm responses. Also binds Slip10 root-share put/get.
-	DescriptionDigest []byte
-	Routes            map[string]string
+	DescriptionDigest            []byte
+	Routes                       map[string]string
 	Algorithm, ExpectedPublicKey string
 	// Slip10ShareIndex / Slip10ShareData carry one Shamir share of a SLIP-0010
 	// root for put_slip10_root / get_slip10_root. Host must not persist these.
 	Slip10ShareIndex int    `json:",omitempty"`
 	Slip10ShareData  []byte `json:",omitempty"`
+	// Ts is Unix seconds UTC. Nonce is the 32-byte replay id. Sig is the
+	// 64-byte Ed25519 signature over DigestForSign. omitempty omits zeros so
+	// unsigned goldens round-trip; the node rejects a frame that omits them.
+	// DigestForSign includes Ts and Nonce and excludes Sig. Field layout matches
+	// 07 ctrlwire.Request (D-Indep: no import).
+	Ts    int64  `json:",omitempty"`
+	Nonce []byte `json:",omitempty"`
+	Sig   []byte `json:",omitempty"`
 }
 type Response struct {
 	State, PublicKey, Signature, Error string
@@ -117,19 +126,19 @@ type Response struct {
 // MemberID is the frozen member name. PeerID is taken from that member's route
 // when the route is a multiaddr that contains a peer id.
 type PartyConfirm struct {
-	MemberID          string
-	PeerID            string
-	PublicKey         string
-	DescriptionDigest []byte
+	MemberID             string
+	PeerID               string
+	PublicKey            string
+	DescriptionDigest    []byte
 	WalletPublicMaterial WalletPublicMaterial
 }
 
 // DKGSaveSet is the all-n save-confirm result. Confirms has one entry per frozen member.
 type DKGSaveSet struct {
-	PublicKey         string
-	DescriptionDigest []byte
+	PublicKey            string
+	DescriptionDigest    []byte
 	WalletPublicMaterial WalletPublicMaterial
-	Confirms          []PartyConfirm
+	Confirms             []PartyConfirm
 }
 
 // ActivateReceipt is one member's activate acknowledgement.
@@ -254,13 +263,58 @@ func hasCircuitConn(h host.Host, id peer.ID) bool {
 	return false
 }
 
+// Call is the only Host signing point. It stamps a fresh Ts and 32-byte Nonce,
+// signs DigestForSign with h.Peerstore().PrivKey(h.ID()), then dials.
+// batchCall sets Action and then calls Call once per signer, so each hop is
+// signed after that Action is final. Exchange may resend this same signed
+// frame; Collect must not sign once and fan the signature out.
+// A missing private key returns an error and does not send the frame.
 func Call(ctx context.Context, h host.Host, addr string, req Request) (Response, error) {
+	signed, err := signOutgoing(h, req)
+	if err != nil {
+		return Response{}, err
+	}
 	var r Response
-	_, err := Exchange(ctx, h, addr, ControlProtocol, req, &r)
+	_, err = Exchange(ctx, h, addr, ControlProtocol, signed, &r)
 	if err == nil && r.Error != "" {
 		err = fmt.Errorf("node: %s", r.Error)
 	}
 	return r, err
+}
+
+// signOutgoing fills Ts, Nonce, and Sig on a copy. The caller's Request is unchanged.
+func signOutgoing(h host.Host, req Request) (Request, error) {
+	if h == nil {
+		return Request{}, fmt.Errorf("ctrlauth: host required")
+	}
+	ps := h.Peerstore()
+	if ps == nil {
+		return Request{}, fmt.Errorf("ctrlauth: missing identity private key")
+	}
+	priv := ps.PrivKey(h.ID())
+	if priv == nil {
+		return Request{}, fmt.Errorf("ctrlauth: missing identity private key")
+	}
+	req.Ts = time.Now().Unix()
+	nonce := make([]byte, 32)
+	if _, err := rand.Read(nonce); err != nil {
+		return Request{}, fmt.Errorf("ctrlauth: nonce: %w", err)
+	}
+	req.Nonce = nonce
+	req.Sig = nil
+	digest, err := DigestForSign(req)
+	if err != nil {
+		return Request{}, err
+	}
+	sig, err := priv.Sign(digest)
+	if err != nil {
+		return Request{}, fmt.Errorf("ctrlauth: sign: %w", err)
+	}
+	if len(sig) != 64 {
+		return Request{}, fmt.Errorf("ctrlauth: sign: signature length %d", len(sig))
+	}
+	req.Sig = sig
+	return req, nil
 }
 
 // ProbeDial checks whether addr is currently reachable (Connect only). Used by

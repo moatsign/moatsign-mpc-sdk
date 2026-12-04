@@ -1,0 +1,22 @@
+{
+  "Action": "prepare",
+  "Tenant": "demo",
+  "Environment": "local",
+  "Wallet": "wallet-1",
+  "Operation": "op-dkg-1",
+  "Attempt": "att-dkg-1",
+  "Kind": "dkg",
+  "Path": "",
+  "Epoch": 1,
+  "Threshold": 2,
+  "Members": ["node-a", "node-b"],
+  "Signers": ["node-a", "node-b"],
+  "ChainCode": null,
+  "Digest": null,
+  "DescriptionDigest": null,
+  "Routes": null,
+  "Algorithm": "",
+  "ExpectedPublicKey": "",
+  "Ts": 1700000000,
+  "Nonce": "AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA="
+}

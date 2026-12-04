@@ -62,7 +62,7 @@
 | `[]byte` | `encoding/json` 编成 **base64 字符串**。`nil` → `null`；非 nil 空切片 → `""`。二者不得混用。`cancel_req` 同时钉住这两种写法 |
 | 其它切片（如 `[]string`） | `nil` → `null`；空切片 → `[]`。不得混用。`query_req` 的 `Members` 为 `null` |
 | 键名 | 无 `json` tag 的导出字段用 `encoding/json` 默认名（字段名本身）。改名即破坏性 |
-| `omitempty` | 只作用于带该 tag 的字段。现行 `Request`：`FromEpoch`、`Slip10ShareIndex`、`Slip10ShareData`（`json:",omitempty"`）。现行 `Response`：`DescriptionDigest`、`MemberID`、`Unrecoverable`、`Slip10ShareIndex`、`Slip10ShareData`、`WalletPublicMaterial`、`NodeInfo`。无 tag 的零值**仍出现** |
+| `omitempty` | 只作用于带该 tag 的字段。现行 `Request`：`FromEpoch`、`Slip10ShareIndex`、`Slip10ShareData`、`Ts`、`Nonce`、`Sig`（`json:",omitempty"`）。现行 `Response`：`DescriptionDigest`、`MemberID`、`Unrecoverable`、`Slip10ShareIndex`、`Slip10ShareData`、`WalletPublicMaterial`、`NodeInfo`。无 tag 的零值**仍出现**。`Ts`/`Nonce`/`Sig` 的 omitempty **只**是 codec：零值不进 JSON，节点运行时仍强制这三字段（见下节） |
 | HTML 转义 | 保持 Go 默认：`json.Marshal` 会把 `&` `<` `>` 转成 `\u0026` `\u003c` `\u003e`。禁止为了「好看」关闭 `SetEscapeHTML`。`error_resp` 钉住这三条转义 |
 
 `AttemptKind` 字符串：`"dkg"` / `"sign"` / `"reshare"`。slip10 控制动作的 `Kind` 为 `"slip10_root"`（与 `nodewire.PutSlip10RootShare` / `GetSlip10RootShare` 一致）。字段留在列 A。
@@ -70,6 +70,28 @@
 **reshare（K-Rot）：** `Kind=reshare`；`Epoch` = **to_epoch（N+1）**；`FromEpoch` = **source epoch N**（`json:",omitempty"`，仅 reshare 非零）。Activate 时节点校验 pending 组公钥 == active@FromEpoch。
 
 破坏性变更：同时升 `/moatsign/attempt/N` 与 freeze codec 标签 `nodewire.Request/json-vN`（envelope 仍嵌控制请求时）。只加旧端可忽略的字段、且契约写明允许时，可以留在同一 attempt id。
+
+**CtrlAuth 例外（2026-12-04）：** 运行时强制 `Ts` / `Nonce` / `Sig`，protocol id **不升**，也**不**保留无签帧双轨。`omitempty` 只让编解码库与无签金向量往返，不是节点豁免。
+
+### 控制帧认证字段（CtrlAuth）
+
+生产节点对 **每一条** `/moatsign/attempt/1` 请求强制下表三字段（含 `prepare` / `start` / `query` / `cancel` / `discard` / `activate`、reshare、slip10、`node_info`、未知 action）。Response **不**回签，也没有这三字段。
+
+| JSON | Go | 类型 | 运行时 |
+| --- | --- | --- | --- |
+| `Ts` | `Ts` | `int64` | Unix 秒 UTC。`Ts<=0` 或 `abs(now-Ts)>300` 拒绝 |
+| `Nonce` | `Nonce` | `[]byte` | 恰好 32 字节。JSON 为标准 base64，与其它 `[]byte` 相同。空切片（nil 或长度 0）因 omitempty 省略 |
+| `Sig` | `Sig` | `[]byte` | 恰好 64 字节。Host libp2p Ed25519 对 `DigestForSign` 的签名（摘要含 `Ts` 与 `Nonce`，不含 `Sig`） |
+
+**codec 与运行时分开记。** 三字段都是 `json:",omitempty"`：`Ts==0`，或 `Nonce` / `Sig` 为空切片（nil 或长度 0）时，键不出现。`WriteFrame` / `ReadFrame` 因此仍能往返既有无签 `*_req` 金向量，那些 `.bin` 字节不变。节点 **不**把省略当成合法帧：缺任一字段即拒。没有「先认无签、再认有签」的双轨。
+
+`prepare_req_ctrlauth` 只钉这三字段的整帧形状，业务字段与 `prepare_req` 相同：
+
+- `Ts` = `1700000000`
+- `Nonce` = 字节 `1,2,…,32`（base64 `AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA=`）
+- `Sig` = 64 个 `0x00`（codec 假字节，**不是**密码学签名）
+
+wiretest 只检查长度前缀、JSON body 与 `WriteFrame` 往返。验签在节点；签名只发生在 Host `nodewire.Call`。
 
 ### WalletPublicMaterial（形态 A，P6）
 
@@ -93,7 +115,8 @@ Cardano Path-A DKG save-confirm 可携带嵌套对象 **`WalletPublicMaterial`**
 
 | 文件 | 类型 | 内容 |
 | --- | --- | --- |
-| `prepare_req.bin` | Request | `prepare` / `dkg`；`DescriptionDigest` 为 `null`（该字段无 omitempty） |
+| `prepare_req.bin` | Request | `prepare` / `dkg`；`DescriptionDigest` 为 `null`（该字段无 omitempty）。无签 codec 夹具：省略 `Ts`/`Nonce`/`Sig` |
+| `prepare_req_ctrlauth.bin` | Request | 与 `prepare_req` 同业务字段，另钉 `Ts=1700000000`、`Nonce`=`1..32`、`Sig`=64×`0x00`。`Sig` 是 codec 假字节；wiretest 不验签 |
 | `prepare_resp.bin` | Response | `State=prepared`，`MemberID=node-a`；无 `DescriptionDigest` |
 | `start_req.bin` | Request | `start` / `sign`；`Path=0/0`（EVM 充值路径正例，已是 canonical） |
 | `start_resp.bin` | Response | `State=started` |
