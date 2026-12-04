@@ -91,7 +91,8 @@ type Slip10RootShare struct {
 // DerivePublicRequest performs offline derive.
 // ECDSA: ParentPub + ChainCode + non-hardened path (e.g. "0/0").
 // FROST slip10 chains (solana/sui/aptos/movement/near): Slip10RootShares +
-// Slip10Threshold + hardened path m/44'/…' (distributed CKD).
+// Slip10Threshold + hardened path m/44'/…' — lab / reconstruct-then-local only
+// (production Host frost+hd_root Create/Derive closed; see Slip10RootShares).
 // Cardano Icarus: ParentPub(32)+ChainCode(32)=account XPub; Path =
 // m/1852'/1815'/{account}'/{role}/{index}; WalletID optional (=ParentKeyRef).
 type DerivePublicRequest struct {
