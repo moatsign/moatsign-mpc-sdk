@@ -51,23 +51,41 @@ func AccAddressFromCompressedHRP(hrp string, compressed []byte) (string, error) 
 	return encodeBech32(hrp, r.Sum(nil))
 }
 
-// HRPFromNetwork maps host/network labels to Bech32 HRP.
-// Empty / cosmos / hub / mainnet → "cosmos". Explicit "celestia" or "hrp:X" supported.
-func HRPFromNetwork(network string) string {
+// HRPFromNetwork maps a known host/network label to a Bech32 HRP.
+// Empty and Hub labels (cosmos/hub/mainnet/cosmoshub/local-cosmoshub) stay "cosmos".
+// Platform nenv IDs for Cosmos Hub (nenv_cosmos_provider_test / nenv_cosmos_mainnet_live)
+// and provider-testnet host codes (provider / cosmos_provider) also stay "cosmos".
+// Celestia labels stay "celestia". Osmosis labels (osmosis/osmo/osmo-test-5/osmosis-1) are "osmo".
+// Axelar labels (axelar/axelar-testnet-lisbon-3/axelar-dojo-1) are "axelar".
+// Babylon labels (babylon/bbn/bbn-test-6/bbn-1) and platform nenv IDs
+// (nenv_babylon_testnet_test / nenv_babylon_mainnet_live) are "bbn". bbn-test-5 is not a key.
+// Explicit "hrp:X" is required for anything else. Unknown labels and an empty "hrp:"
+// return an error. They do not fall back to cosmos.
+func HRPFromNetwork(network string) (string, error) {
 	n := strings.ToLower(strings.TrimSpace(network))
 	switch {
-	case n == "" || n == "cosmos" || n == "hub" || n == "mainnet" || n == "cosmoshub" || n == "local-cosmoshub":
-		return Bech32HRP
+	case n == "" || n == "cosmos" || n == "hub" || n == "mainnet" || n == "cosmoshub" || n == "local-cosmoshub" ||
+		n == "nenv_cosmos_provider_test" || n == "nenv_cosmos_mainnet_live" ||
+		n == "provider" || n == "cosmos_provider":
+		return Bech32HRP, nil
 	case n == "celestia" || n == "mocha" || n == "arabica":
-		return Bech32HRPCelestia
+		return Bech32HRPCelestia, nil
+	case n == "osmosis" || n == "osmo" || n == "osmo-test-5" || n == "osmosis-1" ||
+		n == "nenv_osmosis_testnet_test" || n == "nenv_osmosis_mainnet_live":
+		return Bech32HRPOsmosis, nil
+	case n == "axelar" || n == "axelar-testnet-lisbon-3" || n == "axelar-dojo-1":
+		return Bech32HRPAxelar, nil
+	case n == "babylon" || n == "bbn" || n == "bbn-test-6" || n == "bbn-1" ||
+		n == "nenv_babylon_testnet_test" || n == "nenv_babylon_mainnet_live":
+		return Bech32HRPBabylon, nil
 	case strings.HasPrefix(n, "hrp:"):
 		hrp := strings.TrimSpace(n[len("hrp:"):])
 		if hrp == "" {
-			return Bech32HRP
+			return "", fmt.Errorf("cosmos: empty explicit hrp")
 		}
-		return hrp
+		return hrp, nil
 	default:
-		return Bech32HRP
+		return "", fmt.Errorf("cosmos: unknown network %q (refuse silent hrp cosmos)", network)
 	}
 }
 

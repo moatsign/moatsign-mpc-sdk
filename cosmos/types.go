@@ -7,6 +7,12 @@ const (
 	Bech32HRP        = "cosmos"
 	// Bech32HRPCelestia is Hub family=cosmos / code=celestia.
 	Bech32HRPCelestia = "celestia"
+	// Bech32HRPOsmosis is Hub family=cosmos / code=osmosis.
+	Bech32HRPOsmosis = "osmo"
+	// Bech32HRPAxelar is family=cosmos / code=axelar.
+	Bech32HRPAxelar = "axelar"
+	// Bech32HRPBabylon is family=cosmos / code=babylon. Test chain-id is bbn-test-6.
+	Bech32HRPBabylon = "bbn"
 
 	SchemeSecp256k1 = "secp256k1"
 	PayloadDigest   = "digest"
@@ -16,20 +22,20 @@ const (
 // TransferPlan freezes a single native bank MsgSend (SIGN_MODE_DIRECT).
 // Numeric fields are canonical decimal strings (no leading zeros except "0").
 type TransferPlan struct {
-	ChainID         string `json:"chainId"`
-	AccountNumber   string `json:"accountNumber"`
-	Sequence        string `json:"sequence"`
-	FromAddress     string `json:"fromAddress"`
-	ToAddress       string `json:"toAddress"`
-	Amount          string `json:"amount"`
-	Denom           string `json:"denom"`
-	FeeAmount       string `json:"feeAmount"`
-	FeeDenom        string `json:"feeDenom"`
-	GasLimit        string `json:"gasLimit"`
-	Memo            string `json:"memo,omitempty"`
-	TimeoutHeight   string `json:"timeoutHeight,omitempty"`
+	ChainID          string `json:"chainId"`
+	AccountNumber    string `json:"accountNumber"`
+	Sequence         string `json:"sequence"`
+	FromAddress      string `json:"fromAddress"`
+	ToAddress        string `json:"toAddress"`
+	Amount           string `json:"amount"`
+	Denom            string `json:"denom"`
+	FeeAmount        string `json:"feeAmount"`
+	FeeDenom         string `json:"feeDenom"`
+	GasLimit         string `json:"gasLimit"`
+	Memo             string `json:"memo,omitempty"`
+	TimeoutHeight    string `json:"timeoutHeight,omitempty"`
 	SigningPubKeyHex string `json:"signingPubKeyHex"` // 33-byte compressed secp256k1, hex
-	Path            string `json:"path,omitempty"`
+	Path             string `json:"path,omitempty"`
 }
 
 // SigningInput is the ordered digest the signer must produce.

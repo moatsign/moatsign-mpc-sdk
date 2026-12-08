@@ -23,14 +23,14 @@ const (
 
 // Input is one ordered signing payload the host must obtain a signature for.
 type Input struct {
-	InputID         string
-	Payload         []byte
-	ExpectedSender  string
-	KeyRef          string
-	Path            string
-	ExpectedPubKey  []byte
-	Scheme          string
-	PayloadKind     string
+	InputID        string
+	Payload        []byte
+	ExpectedSender string
+	KeyRef         string
+	Path           string
+	ExpectedPubKey []byte
+	Scheme         string
+	PayloadKind    string
 }
 
 // Signature binds a raw signature to an InputID.
@@ -50,18 +50,21 @@ type Occupancy struct {
 
 // Occupancy kind identifiers (stable across adapter upgrades).
 const (
-	OccupancyEVMAccount    = "evm.account"
-	OccupancyBTCOutpoint   = "btc.outpoint"
-	OccupancyLTCOutpoint   = "ltc.outpoint"
-	OccupancyDashOutpoint  = "dash.outpoint"
-	OccupancyBCHOutpoint   = "bch.outpoint"
-	OccupancyDogeOutpoint  = "doge.outpoint"
-	OccupancyKaspaOutpoint = "kaspa.outpoint"
-	OccupancyCKBOutpoint   = "ckb.outpoint"
-	OccupancyTRONAccount   = "tron.account"
-	OccupancyXRPAccount    = "xrp.account"
+	OccupancyEVMAccount      = "evm.account"
+	OccupancyBTCOutpoint     = "btc.outpoint"
+	OccupancyLTCOutpoint     = "ltc.outpoint"
+	OccupancyDashOutpoint    = "dash.outpoint"
+	OccupancyBCHOutpoint     = "bch.outpoint"
+	OccupancyDogeOutpoint    = "doge.outpoint"
+	OccupancyKaspaOutpoint   = "kaspa.outpoint"
+	OccupancyCKBOutpoint     = "ckb.outpoint"
+	OccupancyTRONAccount     = "tron.account"
+	OccupancyXRPAccount      = "xrp.account"
 	OccupancyCosmosAccount   = "cosmos.account"
 	OccupancyCelestiaAccount = "celestia.account"
+	OccupancyOsmosisAccount  = "osmosis.account"
+	OccupancyAxelarAccount   = "axelar.account"
+	OccupancyBabylonAccount  = "babylon.account"
 	OccupancyFilecoinAccount = "filecoin.account"
 	OccupancyConfluxAccount  = "conflux.account"
 	OccupancySolanaAccount   = "solana.account"

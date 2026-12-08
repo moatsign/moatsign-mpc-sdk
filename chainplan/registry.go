@@ -8,8 +8,8 @@ import (
 
 // Registry maps wallet profiles to adapters.
 type Registry struct {
-	mu       sync.RWMutex
-	byName   map[string]Adapter
+	mu        sync.RWMutex
+	byName    map[string]Adapter
 	byProfile map[string]Adapter
 }
 
@@ -67,7 +67,7 @@ func (r *Registry) All() []Adapter {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	out := make([]Adapter, 0, len(r.byName))
-	for _, name := range []string{"evm", "btc", "ltc", "dash", "bch", "doge", "kaspa", "ckb", "tron", "xrp", "cosmos", "filecoin", "conflux_core", "celestia", "solana", "stellar", "ton", "algorand", "hedera", "sui", "aptos", "movement", "near", "cardano"} {
+	for _, name := range []string{"evm", "btc", "ltc", "dash", "bch", "doge", "kaspa", "ckb", "tron", "xrp", "cosmos", "filecoin", "conflux_core", "celestia", "osmosis", "axelar", "babylon", "solana", "stellar", "ton", "algorand", "hedera", "sui", "aptos", "movement", "near", "cardano"} {
 		if a, ok := r.byName[name]; ok {
 			out = append(out, a)
 		}
@@ -99,6 +99,9 @@ func Default() *Registry {
 			filecoinAdapter{},
 			confluxAdapter{},
 			celestiaAdapter{},
+			osmosisAdapter{},
+			axelarAdapter{},
+			babylonAdapter{},
 			solanaAdapter{},
 			stellarAdapter{},
 			tonAdapter{},

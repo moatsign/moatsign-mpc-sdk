@@ -74,10 +74,10 @@ func TestRecognizeDispatch(t *testing.T) {
 
 func TestAllRegistered(t *testing.T) {
 	all := chainplan.Default().All()
-	if len(all) != 24 {
-		t.Fatalf("want 24 adapters, got %d", len(all))
+	if len(all) != 27 {
+		t.Fatalf("want 27 adapters, got %d", len(all))
 	}
-	for _, want := range []string{"dash", "bch", "doge", "kaspa", "ckb", "filecoin", "conflux_core", "celestia", "aptos", "movement", "near", "cardano", "hedera"} {
+	for _, want := range []string{"dash", "bch", "doge", "kaspa", "ckb", "filecoin", "conflux_core", "celestia", "osmosis", "axelar", "babylon", "aptos", "movement", "near", "cardano", "hedera"} {
 		if _, err := chainplan.Lookup(want); err != nil {
 			t.Fatalf("lookup %s: %v", want, err)
 		}

@@ -55,7 +55,10 @@ func (cosmosAdapter) VerifySigned(raw, body []byte) error {
 	return cosmos.VerifySigned(raw, plan)
 }
 func (cosmosAdapter) Address(pub []byte, network string) (string, error) {
-	hrp := cosmos.HRPFromNetwork(network)
+	hrp, err := cosmos.HRPFromNetwork(network)
+	if err != nil {
+		return "", err
+	}
 	return cosmos.AccAddressFromUncompressedHRP(hrp, pub)
 }
 func (cosmosAdapter) BindNetwork(hostNetwork, hostChainID string, body []byte) error {
@@ -74,7 +77,10 @@ func (cosmosAdapter) BindNetwork(hostNetwork, hostChainID string, body []byte) e
 	// HRP binding when host network label is set (default cosmos).
 	// Celestia uses HRP celestia; plumbing is available via cosmos Bech32HRP.
 	if hostNetwork != "" {
-		hostHRP := cosmos.HRPFromNetwork(hostNetwork)
+		hostHRP, err := cosmos.HRPFromNetwork(hostNetwork)
+		if err != nil {
+			return fmt.Errorf("cosmos: %w", err)
+		}
 		if from := strings.TrimSpace(plan.FromAddress); from != "" {
 			if _, err := cosmos.DecodeAccAddressHRP(from, hostHRP); err != nil {
 				return fmt.Errorf("cosmos: fromAddress HRP vs host network %q: %w", hostNetwork, err)
