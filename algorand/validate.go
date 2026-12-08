@@ -79,12 +79,10 @@ func ValidatePlan(plan TransferPlan) error {
 	return nil
 }
 
-// NormalizeNote trims the note and requires a nonempty value within NoteMaxLen bytes.
+// NormalizeNote trims the note. Empty notes are allowed (withdrawal / non-SHARED_MEMO
+// payments); SHARED_MEMO deposits still supply a nonempty credential note at the caller.
 func NormalizeNote(raw string) (string, error) {
 	s := strings.TrimSpace(raw)
-	if s == "" {
-		return "", fmt.Errorf("algorand: note required for shared_memo")
-	}
 	if len(s) > NoteMaxLen {
 		return "", fmt.Errorf("algorand: note exceeds %d bytes", NoteMaxLen)
 	}
@@ -95,6 +93,9 @@ func noteBytes(plan TransferPlan) ([]byte, error) {
 	note, err := NormalizeNote(plan.Note)
 	if err != nil {
 		return nil, err
+	}
+	if note == "" {
+		return nil, nil
 	}
 	return []byte(note), nil
 }

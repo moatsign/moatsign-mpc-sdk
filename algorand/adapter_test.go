@@ -1,6 +1,7 @@
 package algorand_test
 
 import (
+	"bytes"
 	"crypto/ed25519"
 	"encoding/hex"
 	"testing"
@@ -66,10 +67,23 @@ func TestPrepareAssembleVerifySingleKey(t *testing.T) {
 	}
 }
 
-func TestPrepareRejectsMissingNote(t *testing.T) {
-	_, plan := testPlan(t)
+func TestPrepareAllowsEmptyNote(t *testing.T) {
+	priv, plan := testPlan(t)
 	plan.Note = ""
-	if _, err := sdka.Prepare(plan); err == nil {
-		t.Fatal("expected note required")
+	prepared, err := sdka.Prepare(plan)
+	if err != nil {
+		t.Fatalf("empty note should be allowed for withdrawal: %v", err)
+	}
+	// Canonical encoding must omit empty note (algod rejects bin(0) note).
+	if bytes.Contains(prepared.TxnMsgpack, []byte("note")) {
+		t.Fatalf("empty note must be omitted from txn msgpack: %x", prepared.TxnMsgpack)
+	}
+	sig := ed25519.Sign(priv, prepared.Inputs[0].Payload)
+	raw, err := sdka.Assemble(plan, []sdka.Signature{{InputID: "0", Sig: sig}})
+	if err != nil {
+		t.Fatalf("Assemble empty note: %v", err)
+	}
+	if err := sdka.VerifySigned(raw, plan); err != nil {
+		t.Fatalf("VerifySigned empty note: %v", err)
 	}
 }

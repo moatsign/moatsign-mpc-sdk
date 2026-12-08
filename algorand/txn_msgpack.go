@@ -47,6 +47,8 @@ func encodePaymentTxnMsgpack(plan TransferPlan) ([]byte, error) {
 		k string
 		v []byte
 	}
+	// Algorand omits empty optional fields from canonical MessagePack. Including
+	// note as bin(0) makes algod re-encode without it and reject the signature.
 	fields := []kv{
 		{k: "amt", v: mpUint(amt)},
 		{k: "fee", v: mpUint(fee)},
@@ -54,11 +56,15 @@ func encodePaymentTxnMsgpack(plan TransferPlan) ([]byte, error) {
 		{k: "gen", v: mpString(plan.GenesisID)},
 		{k: "gh", v: mpBin(gh)},
 		{k: "lv", v: mpUint(lv)},
-		{k: "note", v: mpBin(note)},
-		{k: "rcv", v: mpBin(rcv)},
-		{k: "snd", v: mpBin(snd)},
-		{k: "type", v: mpString("pay")},
 	}
+	if len(note) > 0 {
+		fields = append(fields, kv{k: "note", v: mpBin(note)})
+	}
+	fields = append(fields,
+		kv{k: "rcv", v: mpBin(rcv)},
+		kv{k: "snd", v: mpBin(snd)},
+		kv{k: "type", v: mpString("pay")},
+	)
 
 	out := mpMapHeader(len(fields))
 	for _, f := range fields {
