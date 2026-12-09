@@ -87,7 +87,7 @@ func TestDerivePublicCrossChainVectors(t *testing.T) {
 		{"ltc", "regtest", "rltc1"},
 		{"tron", "mainnet", "T"},
 		{"xrp", "mainnet", "r"},
-		{"cosmos", "cosmoshub-4", "cosmos"},
+		{"cosmos", "cosmoshub", "cosmos"},
 	}
 	for _, tc := range pass {
 		tc := tc
