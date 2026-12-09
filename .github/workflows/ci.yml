@@ -1,6 +1,5 @@
-# Minimal H-C gate: nodewire digest golden vectors.
-# Full bilateral sync-check lives at workspace `make digest-selfcheck`
-# (requires sibling 07). Cloud CI here covers this module's vectors only.
+# Module tests. Bilateral ctrlauth sync with the node tree stays
+# `make digest-selfcheck` and needs that checkout beside this one.
 name: ci
 
 on:
@@ -14,9 +13,19 @@ permissions:
   contents: read
 
 jobs:
-  digest:
+  example-replaces:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: example replace policy
+        run: bash scripts/check-example-replaces.sh
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -27,8 +36,8 @@ jobs:
           go-version: "1.26.10"
           cache: true
 
-      - name: nodewire digest golden
+      - name: module tests
         env:
           GOWORK: "off"
           CGO_ENABLED: "0"
-        run: go test -count=1 ./nodewire/
+        run: go test -count=1 ./...

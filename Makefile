@@ -1,4 +1,7 @@
-.PHONY: digest-selfcheck digest-selfcheck-local
+.PHONY: check-replaces digest-selfcheck digest-selfcheck-local
+
+check-replaces:
+	bash scripts/check-example-replaces.sh
 
 # Acceptance is this module only. GOWORK=off so a local go.work cannot
 # pull the node tree back in.
