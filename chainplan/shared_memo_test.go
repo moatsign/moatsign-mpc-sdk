@@ -79,8 +79,37 @@ func TestSharedMemoOccupancyAndBindNetwork(t *testing.T) {
 	if err := algoA.BindNetwork("algorand-local", "", algoBody); err != nil {
 		t.Fatal(err)
 	}
+	if !algoA.Recognize(algoBody) {
+		t.Fatal("local plan must be recognized")
+	}
 	if err := algoA.BindNetwork("stellar-testnet", "", algoBody); err == nil {
 		t.Fatal("algorand must reject stellar host network")
+	}
+	mainnetPlan := algoPlan
+	mainnetPlan.Network = algorand.NetworkMainnet
+	mainnetPlan.GenesisID = algorand.GenesisIDMainNet
+	mainnetPlan.GenesisHashB64 = algorand.GenesisHashMainNetB64
+	mainnetBody := mustJSON(t, mainnetPlan)
+	if !algoA.Recognize(mainnetBody) {
+		t.Fatal("mainnet plan must be recognized")
+	}
+	if err := algoA.BindNetwork("algorand-mainnet", "", mainnetBody); err != nil {
+		t.Fatal(err)
+	}
+	if err := algoA.BindNetwork("algorand_mainnet", "", mainnetBody); err != nil {
+		t.Fatal(err)
+	}
+	if err := algoA.BindNetwork("algorand", "", algoBody); err != nil {
+		t.Fatal(err)
+	}
+	if err := algoA.BindNetwork("algorand-testnet", "", mainnetBody); err == nil {
+		t.Fatal("mainnet plan must not bind a testnet host")
+	}
+	if err := algoA.BindNetwork("algorand-local", "", mainnetBody); err == nil {
+		t.Fatal("mainnet plan must not bind a local host")
+	}
+	if err := algoA.BindNetwork("algorand-mainnet", "", algoBody); err == nil {
+		t.Fatal("local plan must not bind a mainnet host")
 	}
 	ao1, _ := algoA.OccupancyKeys(algoBody)
 	algoPlan.Note = "n2"

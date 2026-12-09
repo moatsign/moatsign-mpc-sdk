@@ -8,19 +8,31 @@ import (
 	"strings"
 )
 
+// genesisForNetwork returns the pinned genesis id and hash for a network label.
+// Local shares the testnet genesis and must not accept the mainnet pair.
+func genesisForNetwork(net string) (id, hash string, err error) {
+	switch net {
+	case NetworkMainnet:
+		return GenesisIDMainNet, GenesisHashMainNetB64, nil
+	case NetworkTestnet, NetworkLocal:
+		return GenesisIDTestNet, GenesisHashTestNetB64, nil
+	default:
+		return "", "", fmt.Errorf("algorand: network must be %s, %s or %s", NetworkMainnet, NetworkTestnet, NetworkLocal)
+	}
+}
+
 // ValidatePlan checks network genesis, accounts, note and numeric bounds offline.
 func ValidatePlan(plan TransferPlan) error {
 	net := strings.ToLower(strings.TrimSpace(plan.Network))
-	switch net {
-	case NetworkTestnet, NetworkLocal:
-	default:
-		return fmt.Errorf("algorand: network must be %s or %s", NetworkTestnet, NetworkLocal)
+	wantID, wantHash, gerr := genesisForNetwork(net)
+	if gerr != nil {
+		return gerr
 	}
-	if strings.TrimSpace(plan.GenesisID) != GenesisIDTestNet {
-		return fmt.Errorf("algorand: genesisId not allowed for testnet/local")
+	if strings.TrimSpace(plan.GenesisID) != wantID {
+		return fmt.Errorf("algorand: genesisId does not match network %s", net)
 	}
-	if strings.TrimSpace(plan.GenesisHashB64) != GenesisHashTestNetB64 {
-		return fmt.Errorf("algorand: genesisHashB64 not allowed for testnet/local")
+	if strings.TrimSpace(plan.GenesisHashB64) != wantHash {
+		return fmt.Errorf("algorand: genesisHashB64 does not match network %s", net)
 	}
 	if _, err := base64.StdEncoding.DecodeString(plan.GenesisHashB64); err != nil {
 		return fmt.Errorf("algorand: genesisHashB64: %w", err)

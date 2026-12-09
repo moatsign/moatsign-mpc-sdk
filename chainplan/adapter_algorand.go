@@ -20,7 +20,7 @@ func (algorandAdapter) Recognize(body []byte) bool {
 		return false
 	}
 	net := strings.ToLower(strings.TrimSpace(plan.Network))
-	return (net == algorand.NetworkTestnet || net == algorand.NetworkLocal) && plan.Sender != "" &&
+	return (net == algorand.NetworkMainnet || net == algorand.NetworkTestnet || net == algorand.NetworkLocal) && plan.Sender != "" &&
 		plan.Receiver != "" && plan.AmountMicro != "" && strings.TrimSpace(plan.Note) != "" && plan.SigningPubKeyHex != ""
 }
 func (algorandAdapter) Prepare(body []byte) ([]Input, error) {
@@ -104,6 +104,7 @@ func matchAlgorandNetwork(hostNetwork, planNetwork string) error {
 	aliases := map[string]string{
 		"algorand": "algorand-testnet", "algorand_testnet": "algorand-testnet",
 		"algorand_local": "algorand-local", "local": "algorand-local",
+		"algorand_mainnet": "algorand-mainnet",
 	}
 	hn, pn := aliases[hostNetwork], aliases[planNetwork]
 	if hn == "" {

@@ -2,23 +2,26 @@ package algorand
 
 // Signing scheme and payload kind for Prepare outputs.
 const (
-	SchemeEd25519       = "ed25519"
-	PayloadMessage      = "message"
-	NativeInputID       = "0"
-	PlanSchemaName      = "algorand_payment_v1"
-	PlanSchemaVersion   = 1
-	PlanScheme          = "algorand_payment"
+	SchemeEd25519         = "ed25519"
+	PayloadMessage        = "message"
+	NativeInputID         = "0"
+	PlanSchemaName        = "algorand_payment_v1"
+	PlanSchemaVersion     = 1
+	PlanScheme            = "algorand_payment"
 	DefaultValidityWindow = 1000
 )
 
-// Network labels (bind scope).
+// Network labels (bind scope). Bare "algorand" stays testnet.
 const (
+	NetworkMainnet = "algorand-mainnet"
 	NetworkTestnet = "algorand-testnet"
 	NetworkLocal   = "algorand-local"
 )
 
-// Supported testnet genesis constants.
+// Genesis constants pinned to the public networks. Local uses the testnet pair.
 const (
+	GenesisIDMainNet      = "mainnet-v1.0"
+	GenesisHashMainNetB64 = "wGHE2Pwdvd7S12BL5FaOP20EGYesN73ktiC1qzkkit8="
 	GenesisIDTestNet      = "testnet-v1.0"
 	GenesisHashTestNetB64 = "SGO1GKSzyE7IEPItTxCByw9x8FmnrCDexi9/cOUJOiI="
 )

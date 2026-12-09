@@ -3,6 +3,7 @@ package algorand_test
 import (
 	"bytes"
 	"crypto/ed25519"
+	"encoding/base64"
 	"encoding/hex"
 	"testing"
 
@@ -85,5 +86,40 @@ func TestPrepareAllowsEmptyNote(t *testing.T) {
 	}
 	if err := sdka.VerifySigned(raw, plan); err != nil {
 		t.Fatalf("VerifySigned empty note: %v", err)
+	}
+}
+
+func TestPrepareMainnetGenesis(t *testing.T) {
+	_, plan := testPlan(t)
+	plan.Network = sdka.NetworkMainnet
+	plan.GenesisID = sdka.GenesisIDMainNet
+	plan.GenesisHashB64 = sdka.GenesisHashMainNetB64
+	prepared, err := sdka.Prepare(plan)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(prepared.TxnMsgpack, []byte(sdka.GenesisIDMainNet)) {
+		t.Fatalf("msgpack missing %s: %x", sdka.GenesisIDMainNet, prepared.TxnMsgpack)
+	}
+	raw, err := base64.StdEncoding.DecodeString(sdka.GenesisHashMainNetB64)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(prepared.TxnMsgpack, raw) {
+		t.Fatal("msgpack missing mainnet genesis hash")
+	}
+}
+
+func TestPrepareRejectsGenesisMismatch(t *testing.T) {
+	_, plan := testPlan(t)
+	plan.Network = sdka.NetworkMainnet
+	if _, err := sdka.Prepare(plan); err == nil {
+		t.Fatal("mainnet label with testnet genesis must fail")
+	}
+	plan.Network = sdka.NetworkTestnet
+	plan.GenesisID = sdka.GenesisIDMainNet
+	plan.GenesisHashB64 = sdka.GenesisHashMainNetB64
+	if _, err := sdka.Prepare(plan); err == nil {
+		t.Fatal("testnet label with mainnet genesis must fail")
 	}
 }
