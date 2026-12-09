@@ -1,4 +1,4 @@
-// Catalog slot 03 — TON V5R1 native transfer (offline).
+// Example 03 — TON V5R1 native transfer (offline).
 //
 // Teaches:
 //  - AddressFromPubKey(pub, networkGlobalID) for the wallet address

@@ -1,4 +1,4 @@
-// Catalog slot 04 entrypoint — Accept-time transfer facts demos.
+// Example 04 entrypoint — Accept-time transfer facts demos.
 //
 // Run: go run .
 package main

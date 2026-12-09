@@ -1,11 +1,11 @@
-// Catalog slot 04 — offline SigningPolicy mock using transferfacts.
+// Example 04 — offline SigningPolicy mock using transferfacts.
 //
 // Shows how Accept-time policy should consume facts (not soft-scan raw JSON):
 //  - MaxAmountAtomic exceeded → ErrPolicyDenied
 //  - RequireMemoOrTag with no tag → ErrPolicyDenied
 //  - Amount under max → allow
 //
-// Slot 07 wires the same idea into a real Host.Accept path.
+// Example 07 wires the same idea into a real Host.Accept path.
 package main
 
 import (

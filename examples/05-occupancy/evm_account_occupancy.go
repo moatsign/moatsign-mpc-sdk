@@ -1,4 +1,4 @@
-// Catalog slot 05 — occupancy keys (EVM account, wave 1).
+// Example 05 — occupancy keys (EVM account, wave 1).
 //
 // Hosts use OccupancyKeys at Accept time to claim concurrency resources
 // (account / outpoint / tagged identity) so two signs cannot unsafe-overlap.

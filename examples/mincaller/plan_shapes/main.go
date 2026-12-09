@@ -1,4 +1,4 @@
-// Catalog slot 06 helper — multi-family plan *shapes* built in Go (no JSON files).
+// Example 06 helper — multi-family plan *shapes* built in Go (no JSON files).
 //
 // mincaller Host Accept is still EVM-only for TSS today. This demo shows how
 // TRON / Solana / EVM plan structs marshal to the same SubmitSignRequest.Plan

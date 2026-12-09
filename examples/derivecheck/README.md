@@ -1,6 +1,6 @@
 # derivecheck
 
-Offline `DerivePublic` demos (catalog slot **02**).
+Offline `DerivePublic` demos (example **02**).
 
 | File | Model |
 | --- | --- |

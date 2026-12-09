@@ -1,4 +1,4 @@
-// Catalog slot 03 — Solana native transfer (offline).
+// Example 03 — Solana native transfer (offline).
 //
 // Teaches the FROST-family plan path for SOL:
 //	Lookup("solana") → Prepare (message bytes) → Ed25519.Sign → Assemble → VerifySigned

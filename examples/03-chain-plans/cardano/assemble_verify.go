@@ -1,4 +1,4 @@
-// Catalog slot 03 — Cardano cardano_tx_v1 (Icarus Path B, offline).
+// Example 03 — Cardano cardano_tx_v1 (Icarus Path B, offline).
 //
 // Flow shown to callers:
 //	CIP-0003 entropy → Icarus root → Path B share import (2-of-3)

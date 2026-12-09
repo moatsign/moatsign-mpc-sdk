@@ -24,7 +24,7 @@ Related docs:
 | **needs-host** | Requires an `mpcsdk.Host` implementation |
 | **needs-nodes** | Requires a deployed mpc-node cluster + routes |
 
-**Directory naming:** catalog slots use `#` (01–08). On disk, present demos keep short names (`derivecheck/`, `mincaller/`); numbered prefixes (`03-chain-plans/`, …) mark newer slots. The slot number is the source of truth; the folder name is a convenience.
+**Directory naming:** The `#` column (01–08) only orders examples in this file. Those numbers are not product or repository identifiers. Folders such as `07-inspect-policy/` and `08-transport/` are example 7 and example 8. On disk, some demos keep short names (`derivecheck/`, `mincaller/`); numbered prefixes (`03-chain-plans/`, …) mark other examples. The example number is the index; the folder name is a convenience.
 
 **Local modules:** example `go.mod` files use `replace => ../..` against this checkout. Published copy-out: drop `replace` and pin a released SDK version. Root `go.work` (if present) wires all example modules for local `go run`.
 
@@ -38,14 +38,14 @@ Related docs:
 | 02 | Offline `DerivePublic` (address models) | [`derivecheck/`](derivecheck/) | **present** | offline | callers |
 | 03 | Frozen chain plans (Prepare → Assemble / VerifySigned) | [`03-chain-plans/`](03-chain-plans/) | **present** | offline | callers |
 | 04 | Accept-time `transferfacts` (+ offline policy mock) | [`04-transferfacts/`](04-transferfacts/) | **present** | offline | callers |
-| 05 | Occupancy keys (concurrency / typing) | [`05-occupancy/`](05-occupancy/) | **present** (EVM account wave 1) | offline | callers |
+| 05 | Occupancy keys (concurrency / typing) | [`05-occupancy/`](05-occupancy/) | **present** (first EVM account case) | offline | callers |
 | 06 | Host + DKG / Sign orchestration | [`mincaller/`](mincaller/) | **present** (+ `plan_shapes/`) | needs-nodes | callers |
 | 07 | InspectRefs / SigningPolicy (real Host) | [`07-inspect-policy/`](07-inspect-policy/) | **present** | needs-host (mock) | callers |
 | 08 | Transport (`protocol` / `p2p` frames) | [`08-transport/`](08-transport/) | **present** | offline (local) | **node / Host authors** |
 
 ### Run all offline examples
 
-示例是 **`go run` 程序**（描述性文件名），不是包内 `*_test.go` 单测。
+Examples are **`go run` programs** (descriptive file names), not in-package `*_test.go` tests.
 
 ```bash
 cd /path/to/08_moatsign-mpc-sdk
@@ -171,7 +171,7 @@ On disk: [`derivecheck/`](derivecheck/).
 
 **SDK:** optional `HostInspector` / `HostPolicy` — `InspectWallet` / `InspectRefs`, `SetSigningPolicy` / `GetSigningPolicy`.
 
-For offline facts + mock deny, see **§04**. This slot is the **Host** path ([`07-inspect-policy`](07-inspect-policy/) in-memory Host).
+For offline facts + mock deny, see **§04**. This example is the **Host** path ([`07-inspect-policy`](07-inspect-policy/) in-memory Host).
 
 | Demo | Status | Notes |
 | --- | --- | --- |
@@ -185,7 +185,7 @@ For offline facts + mock deny, see **§04**. This slot is the **Host** path ([`0
 
 **SDK:** `protocol`, `p2p` — Host-client helpers. Nodes do not import them. Authoritative contract: 07 `docs/wire`. Node implementation: 07. Smoke protocol id: `/moatsign/mpc/1.0.0` (not the production control plane).
 
-**Audience:** Host authors inspecting frame helpers. External app callers using `mincaller`-style Host usually skip this slot.
+**Audience:** Host authors inspecting frame helpers. External app callers using `mincaller`-style Host usually skip this example.
 
 | Demo | Status |
 | --- | --- |
@@ -198,14 +198,14 @@ For offline facts + mock deny, see **§04**. This slot is the **Host** path ([`0
 ### `derivecheck/` — offline derive smoke
 
 - **Runtime:** offline  
-- **Catalog slot:** 02  
+- **Example:** 02  
 - **How:** `go run .` in-tree (or copy-out + pin).  
 - **Shows:** secp BIP32, SLIP-0010 Solana golden, Cardano Icarus soft-derive, shared_memo `ErrNotDerivable`.
 
 ### `03-chain-plans/` — plan cookbook
 
 - **Runtime:** offline  
-- **How:** `go run ./evm`（及 tron/solana/…）  
+- **How:** `go run ./evm` (and tron/solana/…)  
 - **Shows:** Prepare → local sign → Assemble → VerifySigned across EVM / TRON / Solana / TON / Near / BTC / Cardano.
 
 ### `04-transferfacts/` — facts + offline policy mock

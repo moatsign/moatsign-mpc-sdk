@@ -1,4 +1,4 @@
-// Catalog slot 03 — TRON frozen-plan cookbook (offline).
+// Example 03 — TRON frozen-plan cookbook (offline).
 //
 // Teaches:
 //  - Native TRX: planKind=transfer via chainplan.Lookup("tron")

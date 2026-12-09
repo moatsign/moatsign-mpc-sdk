@@ -1,4 +1,4 @@
-// Catalog slot 03 — BTC regtest P2WPKH (offline).
+// Example 03 — BTC regtest P2WPKH (offline).
 //
 // Teaches UTXO occupancy-style plans:
 //	each input → BIP-143 sighash → 65-byte ECDSA sig → Assemble → VerifySigned

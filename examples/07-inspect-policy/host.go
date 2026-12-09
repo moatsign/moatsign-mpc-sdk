@@ -1,4 +1,4 @@
-// Catalog slot 07 — in-memory Host implementing Host + HostInspector + HostPolicy.
+// Example 07 — in-memory Host implementing Host + HostInspector + HostPolicy.
 //
 // This is a teaching stub: no libp2p dial, no threshold ceremony, no persistence.
 // Production apps must supply their own Host (see examples/mincaller and the

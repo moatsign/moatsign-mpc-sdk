@@ -1,6 +1,6 @@
 # mincaller
 
-Minimal external Host + CLI for MoatSign MPC SDK (catalog slot **06**).
+Minimal external Host + CLI for MoatSign MPC SDK (example **06**).
 
 - Persists wallets/ops under `-work-dir` (`host-state.json`)
 - Orchestrates DKG/sign via public `nodewire.Coordinate` only

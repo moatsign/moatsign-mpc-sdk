@@ -1,4 +1,4 @@
-// Catalog slot 04 — transferfacts.Parse smoke (FACTS-0 closed set).
+// Example 04 — transferfacts.Parse smoke (core closed set).
 //
 // Before Host Accept / SigningPolicy, parse frozen plan JSON into stable
 // TransferFacts (amount, token, memo/tag, …). Facts carry no shares and do not

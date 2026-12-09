@@ -1,9 +1,9 @@
-// Catalog slot 07 — Client APIs for InspectRefs + SigningPolicy via a Host.
+// Example 07 — Client APIs for InspectRefs + SigningPolicy via a Host.
 //
 // Demonstrates the integrator pattern:
 //	Open(Config{Host: …}) → CreateWallet → InspectRefs / SetSigningPolicy / SubmitSign
 //
-// Compared with slot 04: that mock is offline-only; here policy runs inside Accept.
+// Compared with example 04: that mock is offline-only; here policy runs inside Accept.
 //
 // Run: go run .
 package main

@@ -1,4 +1,4 @@
-// Catalog slot 03 — EVM frozen-plan cookbook (offline).
+// Example 03 — EVM frozen-plan cookbook (offline).
 //
 // What this example teaches
 //--------------------------

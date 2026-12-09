@@ -1,4 +1,4 @@
-// Catalog slot 03 — Near native transfer (offline).
+// Example 03 — Near native transfer (offline).
 //
 // Uses a fixed KAT plan + seed (same vectors as the SDK near package tests) so
 // PublicKey / SignerID / BlockHash stay consistent and reproducible.

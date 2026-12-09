@@ -1,4 +1,4 @@
-// Catalog slot 08 — Host-client transport helpers.
+// Example 08 — Host-client transport helpers.
 // Nodes do not import these packages. Contract: 07 docs/wire. Node implementation: 07.
 //
 // Shows:
@@ -6,7 +6,7 @@
 //  2) protocol.WriteFrame / ReadFrame — length-prefixed control frames
 //
 // Protocol ID: /moatsign/mpc/1.0.0
-// App callers using a Host usually skip this slot.
+// App callers using a Host usually skip this example.
 //
 // Run: go run .
 package main

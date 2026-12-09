@@ -1,4 +1,4 @@
-// Catalog slot 02 — offline DerivePublic demos (no Host required when parent
+// Example 02 — offline DerivePublic demos (no Host required when parent
 // material / SLIP-0010 shares are supplied).
 //
 // Run: go run .
