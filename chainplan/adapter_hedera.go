@@ -19,7 +19,8 @@ func (hederaAdapter) Recognize(body []byte) bool {
 	if len(body) == 0 || body[0] != '{' || json.Unmarshal(body, &plan) != nil {
 		return false
 	}
-	return strings.TrimSpace(plan.Network) == hedera.NetworkTestnet && plan.Payer != "" &&
+	net := strings.ToLower(strings.TrimSpace(plan.Network))
+	return (net == hedera.NetworkTestnet || net == hedera.NetworkMainnet) && plan.Payer != "" &&
 		plan.From != "" && plan.To != "" && plan.AmountTinybars != "" &&
 		strings.TrimSpace(plan.Memo) != "" && plan.SigningPubKeyHex != ""
 }
@@ -95,9 +96,6 @@ func (hederaAdapter) AddressesEqual(a, b, _ string) bool {
 func matchHederaNetwork(hostNetwork, planNetwork string) error {
 	hostNetwork = strings.ToLower(strings.TrimSpace(hostNetwork))
 	planNetwork = strings.ToLower(strings.TrimSpace(planNetwork))
-	if strings.Contains(hostNetwork, "mainnet") || strings.Contains(planNetwork, "mainnet") {
-		return fmt.Errorf("hedera: mainnet is not enabled")
-	}
 	if hostNetwork == "" {
 		return fmt.Errorf("hedera: host network required")
 	}
@@ -108,6 +106,8 @@ func matchHederaNetwork(hostNetwork, planNetwork string) error {
 		"hedera": "hedera-testnet", "hedera_testnet": "hedera-testnet",
 		"hedera-testnet": "hedera-testnet", "test": "hedera-testnet", "testnet": "hedera-testnet",
 		"nenv_hedera_testnet_test": "hedera-testnet",
+		"hedera_mainnet":           "hedera-mainnet",
+		"hedera-mainnet":           "hedera-mainnet",
 	}
 	hn, pn := aliases[hostNetwork], aliases[planNetwork]
 	if hn == "" {
@@ -116,7 +116,7 @@ func matchHederaNetwork(hostNetwork, planNetwork string) error {
 	if pn == "" {
 		pn = planNetwork
 	}
-	if hn == pn && pn == hedera.NetworkTestnet {
+	if hn == pn && (pn == hedera.NetworkTestnet || pn == hedera.NetworkMainnet) {
 		return nil
 	}
 	return fmt.Errorf("hedera: network mismatch plan %q host %q", planNetwork, hostNetwork)

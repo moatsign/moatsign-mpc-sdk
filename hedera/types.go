@@ -11,9 +11,10 @@ const (
 	PlanScheme = "hedera_crypto_transfer"
 )
 
-// Network labels. Mainnet is rejected.
+// Network labels. The signed TransactionBody does not contain a ledger id.
 const (
 	NetworkTestnet = "hedera-testnet"
+	NetworkMainnet = "hedera-mainnet"
 )
 
 // MemoTextMaxLen matches 02 hedera.MemoTextMaxLen (UTF-8 bytes).

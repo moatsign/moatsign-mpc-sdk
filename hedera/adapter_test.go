@@ -153,7 +153,7 @@ func TestPrepareRejects(t *testing.T) {
 		name string
 		mut  func(*sdkh.TransferPlan)
 	}{
-		{"mainnet", func(p *sdkh.TransferPlan) { p.Network = "hedera-mainnet" }},
+		{"unknown network", func(p *sdkh.TransferPlan) { p.Network = "hedera-previewnet" }},
 		{"empty memo", func(p *sdkh.TransferPlan) { p.Memo = "" }},
 		{"unnormalized memo", func(p *sdkh.TransferPlan) { p.Memo = "  dec-e.memo_1" }},
 		{"payer account id", func(p *sdkh.TransferPlan) { p.Payer = "0.0.1001"; p.From = "0.0.1001" }},
@@ -171,6 +171,22 @@ func TestPrepareRejects(t *testing.T) {
 		if _, err := sdkh.Prepare(p); err == nil {
 			t.Fatalf("%s: expected error", tc.name)
 		}
+	}
+}
+
+func TestPrepareMainnetBodyMatchesTestnet(t *testing.T) {
+	_, plan := testPlan(t)
+	testnet, err := sdkh.Prepare(plan)
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan.Network = sdkh.NetworkMainnet
+	mainnet, err := sdkh.Prepare(plan)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(testnet.ToSign, mainnet.ToSign) {
+		t.Fatal("TransactionBody must not embed a ledger id")
 	}
 }
 

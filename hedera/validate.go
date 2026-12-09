@@ -26,7 +26,7 @@ type frozenPlan struct {
 	payerHasNum             bool
 }
 
-// ValidatePlan checks testnet-only HBAR transfer fields offline.
+// ValidatePlan checks HBAR transfer fields offline.
 func ValidatePlan(plan TransferPlan) error {
 	_, err := freezePlan(plan)
 	return err
@@ -58,13 +58,11 @@ func NormalizeMemoText(raw string) (string, error) {
 
 func freezePlan(plan TransferPlan) (frozenPlan, error) {
 	var out frozenPlan
-	net := strings.TrimSpace(plan.Network)
-	low := strings.ToLower(net)
-	if strings.Contains(low, "mainnet") {
-		return out, fmt.Errorf("hedera: mainnet is not enabled")
-	}
-	if net != NetworkTestnet {
-		return out, fmt.Errorf("hedera: network must be %s", NetworkTestnet)
+	net := strings.ToLower(strings.TrimSpace(plan.Network))
+	switch net {
+	case NetworkTestnet, NetworkMainnet:
+	default:
+		return out, fmt.Errorf("hedera: network must be %s or %s", NetworkTestnet, NetworkMainnet)
 	}
 	payer, err := requireNormalizedAlias("payer", plan.Payer)
 	if err != nil {
