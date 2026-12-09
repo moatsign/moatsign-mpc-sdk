@@ -58,8 +58,6 @@ testdata/ctrlauth/v1/       控制帧摘要夹具
 | [MANUAL.md](MANUAL.md) | Usage manual in English |
 | [examples/README.md](examples/README.md) | 示例索引 |
 | [docs/wire/README.md](docs/wire/README.md) | 控制帧字段说明 |
-| [SECURITY.md](SECURITY.md) | 禁止写入日志的秘密 |
-| [CHANGELOG.md](CHANGELOG.md) | 模块变更记录 |
 
 ## 许可证
 

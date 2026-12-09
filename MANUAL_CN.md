@@ -238,8 +238,6 @@ Host 与节点之间的请求和响应写在 [`docs/wire/README.md`](docs/wire/R
 
 不要记录密钥份额、`Slip10RootShares`、SLIP-0010 子种子、storage key，或 libp2p 身份私钥。storage key 为 32 字节，用来密封磁盘上的身份；文件权限保持 `0600`。`slip10mpc.ChildSeed` 用完后要清掉。
 
-详见 [SECURITY.md](SECURITY.md)。
-
 ## 13. 边界
 
 - 本地、开发网或模拟器上的成功，说明这条代码路径跑通了。它不表示可以接入主网资金。

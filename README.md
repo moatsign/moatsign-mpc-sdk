@@ -58,8 +58,6 @@ Production control uses `/moatsign/attempt/1`. The smoke id `/moatsign/mpc/1.0.0
 | [MANUAL_CN.md](MANUAL_CN.md) | 使用手册中文版 |
 | [examples/README.md](examples/README.md) | Example index |
 | [docs/wire/README.md](docs/wire/README.md) | Control-frame fields (Chinese) |
-| [SECURITY.md](SECURITY.md) | What must not be logged |
-| [CHANGELOG.md](CHANGELOG.md) | Module changelog |
 
 ## License
 

@@ -238,8 +238,6 @@ Every production request on `/moatsign/attempt/1` carries `Ts`, `Nonce`, and `Si
 
 Do not log key shares, `Slip10RootShares`, SLIP-0010 child seeds, storage keys, or libp2p identity private keys. A storage key is 32 bytes and seals the on-disk identity; keep that file mode `0600`. Wipe a `slip10mpc.ChildSeed` after use.
 
-Details: [SECURITY.md](SECURITY.md).
-
 ## 13. Boundaries
 
 - A local, devnet, or simulator success is evidence about the code path. It does not admit mainnet funds.
