@@ -62,8 +62,10 @@
 | `[]byte` | `encoding/json` 编成 **base64 字符串**。`nil` → `null`；非 nil 空切片 → `""`。二者不得混用。`cancel_req` 同时钉住这两种写法 |
 | 其它切片（如 `[]string`） | `nil` → `null`；空切片 → `[]`。不得混用。`query_req` 的 `Members` 为 `null` |
 | 键名 | 无 `json` tag 的导出字段用 `encoding/json` 默认名（字段名本身）。改名即破坏性 |
-| `omitempty` | 只作用于带该 tag 的字段。现行 `Request`：`FromEpoch`、`Slip10ShareIndex`、`Slip10ShareData`、`Ts`、`Nonce`、`Sig`（`json:",omitempty"`）。现行 `Response`：`DescriptionDigest`、`MemberID`、`Unrecoverable`、`Slip10ShareIndex`、`Slip10ShareData`、`WalletPublicMaterial`、`NodeInfo`。无 tag 的零值**仍出现**。`Ts`/`Nonce`/`Sig` 的 omitempty **只**是 codec：零值不进 JSON，节点运行时仍强制这三字段（见下节） |
+| `omitempty` | 只作用于带该 tag 的字段。现行 `Request`：`FromEpoch`、`Slip10ShareIndex`、`Slip10ShareData`、`Ts`、`Nonce`、`Sig`（`json:",omitempty"`）。现行 `Response`：`DescriptionDigest`、`MemberID`、`Unrecoverable`、`Slip10ShareIndex`、`Slip10ShareData`、`WalletPublicMaterial`、`NodeInfo`、`Code`。无 tag 的零值**仍出现**。`Ts`/`Nonce`/`Sig` 的 omitempty **只**是 codec：零值不进 JSON，节点运行时仍强制这三字段（见下节） |
 | HTML 转义 | 保持 Go 默认：`json.Marshal` 会把 `&` `<` `>` 转成 `\u0026` `\u003c` `\u003e`。禁止为了「好看」关闭 `SetEscapeHTML`。`error_resp` 钉住这三条转义 |
+
+**Response.Code：** 结构体末尾字段，`json:",omitempty"`，JSON 名是 `Code`。成功响应和非白名单错误留空，所以现有 v1 `.bin` 没有这个键。白名单（冻结 `Error` 字面量上 `Code == Error`，外加 `unknown_action` 与 `wallet_authority_mismatch`）见 [CHANGELOG.md](./CHANGELOG.md) 2026-12-08。
 
 `AttemptKind` 字符串：`"dkg"` / `"sign"` / `"reshare"`。slip10 控制动作的 `Kind` 为 `"slip10_root"`（与 `nodewire.PutSlip10RootShare` / `GetSlip10RootShare` 一致）。字段留在列 A。
 
