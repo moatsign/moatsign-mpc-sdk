@@ -18,7 +18,7 @@ import (
 
 const cip0003EntropyHex = "46e62370a138a182a498b8e2885bc032379ddf38"
 
-func TestCardanoP5_4SignOccupancyBroadcast(t *testing.T) {
+func TestCardanoPlanSignOccupancyBroadcast(t *testing.T) {
 	ent, err := hex.DecodeString(cip0003EntropyHex)
 	if err != nil {
 		t.Fatal(err)
@@ -104,7 +104,7 @@ func TestCardanoP5_4SignOccupancyBroadcast(t *testing.T) {
 	pay1 := change // role1/0
 	base1 := base
 	base1.Inputs = []cardano.PlanInputV1{{
-		TxHash: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+		TxHash:      "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
 		OutputIndex: "1", ValueLovelace: strconv.Itoa(input),
 	}}
 	base1.SigningPubKey = pay1.PubHex
@@ -208,13 +208,13 @@ func TestCardanoP5_4SignOccupancyBroadcast(t *testing.T) {
 		t.Fatalf("receipt=%+v", receipt)
 	}
 
-	// Write evidence if MOATSIGN_P5_4_EVIDENCE_DIR set
-	if dir := os.Getenv("MOATSIGN_P5_4_EVIDENCE_DIR"); dir != "" {
+	// Write evidence if MOATSIGN_CARDANO_PLAN_EVIDENCE_DIR set
+	if dir := os.Getenv("MOATSIGN_CARDANO_PLAN_EVIDENCE_DIR"); dir != "" {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			t.Fatal(err)
 		}
 		signSummary := map[string]any{
-			"package": "P5-4",
+			"package": "cardano-plan",
 			"engine":  icarusmpc.EngineID,
 			"paths": []map[string]any{
 				{"role": 0, "index": 0, "path": sr0.Path, "pub": sr0.ChildPubHex, "verify": "pass"},
@@ -227,10 +227,10 @@ func TestCardanoP5_4SignOccupancyBroadcast(t *testing.T) {
 		writeJSON(t, filepath.Join(dir, "broadcast-receipt.json"), receipt)
 		writeJSON(t, filepath.Join(dir, "occupancy-overlap.json"), map[string]any{
 			"overlap_key": hit,
-			"plan_a_keys":  keys0,
-			"plan_b_keys":  overlapKeys,
+			"plan_a_keys": keys0,
+			"plan_b_keys": overlapKeys,
 			"result":      "rejected",
-			"note":         "same outpoint cannot be claimed in parallel",
+			"note":        "same outpoint cannot be claimed in parallel",
 		})
 		writeJSON(t, filepath.Join(dir, "below-threshold-sample.json"), map[string]any{
 			"threshold": mat.Threshold,

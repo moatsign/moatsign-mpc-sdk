@@ -126,8 +126,8 @@ func TestWriteEvidenceSummaries(t *testing.T) {
 		t.Fatal(err, belowDetail)
 	}
 	pathASummary := map[string]any{
-		"schema":              "moatsign.p5_2_path_a.v1",
-		"package":             "P5-2",
+		"schema":              "moatsign.cardano_ceremony.path_a.v1",
+		"package":             "cardano-ceremony",
 		"engine_id":           EngineID,
 		"share_schema":        ShareSchema,
 		"tss_module":          TSSModule,
@@ -159,8 +159,8 @@ func TestWriteEvidenceSummaries(t *testing.T) {
 	softB0, _ := SoftDeriveFromDescriptor(matB.Descriptor, 0, 0)
 	softB1, _ := SoftDeriveFromDescriptor(matB.Descriptor, 0, 1)
 	pathBSummary := map[string]any{
-		"schema":             "moatsign.p5_2_path_b.v1",
-		"package":            "P5-2",
+		"schema":             "moatsign.cardano_ceremony.path_b.v1",
+		"package":            "cardano-ceremony",
 		"engine_id":          EngineID,
 		"share_schema":       ShareSchema,
 		"tss_commit":         TSSCommit,
@@ -174,7 +174,7 @@ func TestWriteEvidenceSummaries(t *testing.T) {
 		"cip0003_0_0_addr":   softB0.Address,
 		"cip0003_0_0_match":  softB0.Address == cip0003Payment0Addr && softB0.PubHex == cip0003Payment0Pub,
 		"soft_derive_smoke":  []SoftDerivedAddress{softB0, softB1},
-		"golden_ref":         "P5-1 CIP-0003 path B",
+		"golden_ref":         "cardano-icarus-golden CIP-0003 path B",
 		"honesty":            pathBHonesty,
 		"matrix_axes":        "pending_lab",
 	}
@@ -183,8 +183,8 @@ func TestWriteEvidenceSummaries(t *testing.T) {
 	}
 
 	below := map[string]any{
-		"schema":           "moatsign.p5_2_below_threshold.v1",
-		"package":          "P5-2",
+		"schema":           "moatsign.cardano_ceremony.below_threshold.v1",
+		"package":          "cardano-ceremony",
 		"engine_id":        EngineID,
 		"sample":           "ReconstructSecretKey with 1-of-2 threshold material",
 		"rejected":         true,
@@ -192,7 +192,7 @@ func TestWriteEvidenceSummaries(t *testing.T) {
 		"path_kind_source": PathKindA,
 	}
 
-	outDir := filepath.Join("testdata", "p5-2-evidence")
+	outDir := filepath.Join("testdata", "ceremony")
 	if err := os.MkdirAll(outDir, 0o755); err != nil {
 		t.Fatal(err)
 	}

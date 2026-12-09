@@ -11,7 +11,7 @@ import (
 	"github.com/moatsign/moatsign-mpc-sdk/near"
 )
 
-func TestP4CNEP141PrepareAssembleVerify(t *testing.T) {
+func TestNEP141TransferPrepareAssembleVerify(t *testing.T) {
 	_, priv, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
 		t.Fatal(err)
@@ -26,7 +26,7 @@ func TestP4CNEP141PrepareAssembleVerify(t *testing.T) {
 		Network: near.NetworkLocal, Schema: near.FTPlanSchemaName, SchemaVersion: near.FTPlanSchemaVersion,
 		SignerID: signer, FTContract: "usdt.local", ReceiverID: receiver,
 		PublicKey: "ed25519:" + near.EncodeBase58(pub),
-		Nonce: "1", BlockHash: near.EncodeBase58(make([]byte, 32)),
+		Nonce:     "1", BlockHash: near.EncodeBase58(make([]byte, 32)),
 		Amount: "1000", Gas: near.DefaultFTTransferGas, AttachedDeposit: near.FTAttachedDepositYocto,
 	}
 	prepared, err := near.PrepareFT(plan)
@@ -45,11 +45,11 @@ func TestP4CNEP141PrepareAssembleVerify(t *testing.T) {
 		t.Fatalf("VerifySignedFT: %v", err)
 	}
 	if outDir := os.Getenv("MOATSIGN_EVIDENCE_DIR"); outDir != "" {
-		dir := filepath.Join(outDir, "p4-c")
+		dir := filepath.Join(outDir, "near-nep141")
 		_ = os.MkdirAll(dir, 0o755)
 		body, _ := json.MarshalIndent(map[string]any{
-			"schema": "moatsign.p4_c_nep141_smoke.v1", "package": "P4-C",
-			"honesty": "local_verify_only NEP-141 ft_transfer; NOT mainnet verified",
+			"schema": "moatsign.near_nep141.smoke.v1", "package": "near-nep141",
+			"honesty":     "local_verify_only NEP-141 ft_transfer; NOT mainnet verified",
 			"plan_schema": near.FTPlanSchemaName, "method": "ft_transfer",
 			"signer_id": signer, "ft_contract": plan.FTContract, "receiver_id": receiver,
 			"amount": plan.Amount, "digest_hex": prepared.DigestHex, "verified": true,
@@ -59,7 +59,7 @@ func TestP4CNEP141PrepareAssembleVerify(t *testing.T) {
 	}
 }
 
-func TestP4CNEP141Negatives(t *testing.T) {
+func TestNEP141TransferNegatives(t *testing.T) {
 	_, priv, _ := ed25519.GenerateKey(rand.Reader)
 	pub := priv.Public().(ed25519.PublicKey)
 	signer, _ := near.AddressFromPubKey(pub)
@@ -68,7 +68,7 @@ func TestP4CNEP141Negatives(t *testing.T) {
 		Network: near.NetworkLocal, Schema: near.FTPlanSchemaName, SchemaVersion: near.FTPlanSchemaVersion,
 		SignerID: signer, FTContract: "usdt.local", ReceiverID: receiver,
 		PublicKey: "ed25519:" + near.EncodeBase58(pub),
-		Nonce: "1", BlockHash: near.EncodeBase58(make([]byte, 32)),
+		Nonce:     "1", BlockHash: near.EncodeBase58(make([]byte, 32)),
 		Amount: "1000", Gas: near.DefaultFTTransferGas, AttachedDeposit: near.FTAttachedDepositYocto,
 	}
 	results := []map[string]any{}
@@ -94,9 +94,9 @@ func TestP4CNEP141Negatives(t *testing.T) {
 		results = append(results, map[string]any{"case": "native_schema_spoof", "prepare_rejected": true, "error": err.Error()})
 	}
 	if outDir := os.Getenv("MOATSIGN_EVIDENCE_DIR"); outDir != "" {
-		dir := filepath.Join(outDir, "p4-c")
+		dir := filepath.Join(outDir, "near-nep141")
 		_ = os.MkdirAll(dir, 0o755)
-		body, _ := json.MarshalIndent(map[string]any{"schema": "moatsign.p4_c_nep141_negative.v1", "package": "P4-C", "results": results}, "", "  ")
+		body, _ := json.MarshalIndent(map[string]any{"schema": "moatsign.near_nep141.negative.v1", "package": "near-nep141", "results": results}, "", "  ")
 		_ = os.WriteFile(filepath.Join(dir, "nep141-negative.json"), append(body, '\n'), 0o644)
 	}
 }

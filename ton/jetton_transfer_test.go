@@ -12,7 +12,7 @@ import (
 	sdkton "github.com/moatsign/moatsign-mpc-sdk/ton"
 )
 
-func TestP4CJettonPrepareAssembleVerify(t *testing.T) {
+func TestJettonTransferPrepareAssembleVerify(t *testing.T) {
 	pub, priv, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
 		t.Fatal(err)
@@ -45,11 +45,11 @@ func TestP4CJettonPrepareAssembleVerify(t *testing.T) {
 		t.Fatalf("VerifySignedJetton: %v", err)
 	}
 	if outDir := os.Getenv("MOATSIGN_EVIDENCE_DIR"); outDir != "" {
-		dir := filepath.Join(outDir, "p4-c")
+		dir := filepath.Join(outDir, "ton-jetton")
 		_ = os.MkdirAll(dir, 0o755)
 		body, _ := json.MarshalIndent(map[string]any{
-			"schema": "moatsign.p4_c_jetton_smoke.v1", "package": "P4-C",
-			"honesty": "local/testnet-label Jetton TEP-74 transfer; NOT mainnet verified",
+			"schema": "moatsign.ton_jetton.smoke.v1", "package": "ton-jetton",
+			"honesty":     "local/testnet-label Jetton TEP-74 transfer; NOT mainnet verified",
 			"plan_schema": sdkton.JettonPlanSchemaName, "opcode": "0x0f8a7ea5",
 			"from": from, "jetton_wallet": plan.JettonWallet, "to": plan.ToAddress,
 			"amount_atomic": plan.AmountAtomic, "verified": true, "occupancy_kind": "ton.account",
@@ -58,7 +58,7 @@ func TestP4CJettonPrepareAssembleVerify(t *testing.T) {
 	}
 }
 
-func TestP4CJettonNegatives(t *testing.T) {
+func TestJettonTransferNegatives(t *testing.T) {
 	pub, _, _ := ed25519.GenerateKey(rand.Reader)
 	from, _ := sdkton.AddressFromPubKey(pub, sdkton.NetworkGlobalIDTestnet)
 	base := sdkton.JettonTransferPlan{
@@ -94,9 +94,9 @@ func TestP4CJettonNegatives(t *testing.T) {
 		results = append(results, map[string]any{"case": "native_schema_spoof", "prepare_rejected": true, "error": err.Error()})
 	}
 	if outDir := os.Getenv("MOATSIGN_EVIDENCE_DIR"); outDir != "" {
-		dir := filepath.Join(outDir, "p4-c")
+		dir := filepath.Join(outDir, "ton-jetton")
 		_ = os.MkdirAll(dir, 0o755)
-		body, _ := json.MarshalIndent(map[string]any{"schema": "moatsign.p4_c_jetton_negative.v1", "package": "P4-C", "results": results}, "", "  ")
+		body, _ := json.MarshalIndent(map[string]any{"schema": "moatsign.ton_jetton.negative.v1", "package": "ton-jetton", "results": results}, "", "  ")
 		_ = os.WriteFile(filepath.Join(dir, "jetton-negative.json"), append(body, '\n'), 0o644)
 	}
 }

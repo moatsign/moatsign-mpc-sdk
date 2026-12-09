@@ -8,10 +8,10 @@
   "matrix_axes": "pending_lab",
   "n": 3,
   "not_yoroi_same_addr": true,
-  "package": "P5-2",
+  "package": "cardano-ceremony",
   "parties_agree_xpub": true,
   "path_kind": "A_dealerless_dkg",
-  "schema": "moatsign.p5_2_path_a.v1",
+  "schema": "moatsign.cardano_ceremony.path_a.v1",
   "share_schema": "cardano_icarus_account_share_v1",
   "soft_derive_smoke": [
     {

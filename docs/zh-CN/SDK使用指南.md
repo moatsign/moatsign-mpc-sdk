@@ -100,7 +100,7 @@ out, err := client.DerivePublic(ctx, mpcsdk.DerivePublicRequest{
 
 诚实边界：`engine=cardano_icarus`（≠ go-mpc frost / ≠ P3-E2 SLIP-0010）；不得用 `local_verify_only` 冒充签名轴关闭。
 
-冒烟：`GOWORK=off go test ./cardano/... ./chainplan/ -run 'Cardano|DerivePublicCardano|P5_4'`。
+冒烟：`GOWORK=off go test ./cardano/... ./chainplan/ -run 'Cardano|DerivePublicCardano|CardanoPlan'`。
 
 ### TRON TRC20（P4-B）
 
@@ -112,7 +112,7 @@ out, err := client.DerivePublic(ctx, mpcsdk.DerivePublicRequest{
 | Occupancy | `tron.account` | 与原生同 owner（+可选 Network）；不比原生更松 |
 | 证据层级 | local / `nile` 标签 | **≠** 主网资金准入 |
 
-冒烟：`GOWORK=off go test ./tron/ ./chainplan/ -run 'P4B|TronTRC20'`。
+冒烟：`GOWORK=off go test ./tron/ ./chainplan/ -run 'TronTRC20'`。
 
 ### TRON energy_delegation（P4-TRON-ops P0a）
 
@@ -125,7 +125,7 @@ out, err := client.DerivePublic(ctx, mpcsdk.DerivePublicRequest{
 | Occupancy | `tron.account` · identity=`owner#energy_delegation:receiver`（≠ 原生/TRC20 的纯 owner） |
 | Facts | **P4-FACTS-1 §1b** · operation=`energy_delegation` · amountSun |
 
-冒烟：`GOWORK=off go test ./tron/ ./chainplan/ -run 'P4TronOpsP0a'`。
+冒烟：`GOWORK=off go test ./tron/ ./chainplan/ -run 'TronEnergyDelegation'`。
 
 ### TRON Stake 2.0 其余计划（P4-TRON-ops P0b）
 
@@ -137,7 +137,7 @@ out, err := client.DerivePublic(ctx, mpcsdk.DerivePublicRequest{
 | `withdraw_expire_unfreeze` | WithdrawExpireUnfreeze (56) | `owner#withdraw_expire_unfreeze` | amount 必须 `"0"`；仅 owner |
 
 `Recognize` 按 PlanKind 接受无 to / withdraw amount=`0`。Facts 已由 **FACTS-1 §1b** 覆盖。  
-冒烟：`GOWORK=off go test ./tron/ -run 'P4TronOpsP0b|P4TronOpsP0a|P4B'`。
+冒烟：`GOWORK=off go test ./tron/ -run 'TronStakeV2|TronEnergyDelegation|TronTRC20'`。
 
 ### P4-C 扩展协议（SPL / JETTON / NEP-141）
 
@@ -148,7 +148,7 @@ out, err := client.DerivePublic(ctx, mpcsdk.DerivePublicRequest{
 | NEP-141 | `near.FTTransferPlan` + `schema=near_ft_transfer_v1` | `ft_transfer` + 1 yocto deposit；tx receiver=FT 合约 | — |
 | NEP-145 storage_deposit | `near.StorageDepositPlan` + `schema=near_storage_deposit_v1` / `planKind=storage_deposit` | FunctionCall `storage_deposit`；**正额** `attached_deposit` yocto（≠ ft 强制 `"1"`）；tx receiver=FT 合约 | — |
 
-冒烟：`GOWORK=off go test ./solana/ ./ton/ ./near/ -run 'P4C|NearStorageDeposit'`。
+冒烟：`GOWORK=off go test ./solana/ ./ton/ ./near/ -run 'SPLTransfer|JettonTransfer|NEP141Transfer|NearStorageDeposit'`。
 
 ### P4-SPL-advanced（Solana ATA + SPL withdrawal）
 
@@ -162,7 +162,7 @@ out, err := client.DerivePublic(ctx, mpcsdk.DerivePublicRequest{
 
 Occupancy：`solana.account`（不得比原生 / `spl_transfer` 更松）。诚实：localnet / local_verify ≠ 主网资金。
 
-冒烟：`GOWORK=off go test ./solana/ ./chainplan/ -run 'P4SPLAdvanced|P4C'`。
+冒烟：`GOWORK=off go test ./solana/ ./chainplan/ -run 'SPLATA|SPLTransfer'`。
 
 ### Accept 前事实（P4-FACTS-0 + **P4-FACTS-1 Wave A/B** · `transferfacts`）
 

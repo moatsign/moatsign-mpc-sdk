@@ -54,7 +54,7 @@ func TestDerivePublicCardanoPathBGoldensRole0And1(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	c, err := mpcsdk.Open(mpcsdk.Config{TenantID: "p5-3"})
+	c, err := mpcsdk.Open(mpcsdk.Config{TenantID: "cardano-derive-public"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -81,12 +81,12 @@ func TestDerivePublicCardanoPathBGoldensRole0And1(t *testing.T) {
 	}
 
 	got1, err := c.DerivePublic(ctx, mpcsdk.DerivePublicRequest{
-		WalletID:     walletID,
-		ParentPub:    pub,
-		ChainCode:    cc,
-		Path:         "m/1852'/1815'/0'/1/0",
-		Profile:      "cardano",
-		Network:      "testnet", // Hub TESTNET alias → preprod
+		WalletID:       walletID,
+		ParentPub:      pub,
+		ChainCode:      cc,
+		Path:           "m/1852'/1815'/0'/1/0",
+		Profile:        "cardano",
+		Network:        "testnet", // Hub TESTNET alias → preprod
 		CardanoAccount: &acct,
 	})
 	if err != nil {
@@ -121,7 +121,7 @@ func TestDerivePublicCardanoPathAConsistent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	c, err := mpcsdk.Open(mpcsdk.Config{TenantID: "p5-3-a"})
+	c, err := mpcsdk.Open(mpcsdk.Config{TenantID: "cardano-derive-public-a"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -173,7 +173,7 @@ func TestDerivePublicCardanoRejectsHardenedAndBadRole(t *testing.T) {
 	}
 	raw := xpub.Bytes()
 	pub, cc := raw[:32], raw[32:]
-	c, err := mpcsdk.Open(mpcsdk.Config{TenantID: "p5-3-neg"})
+	c, err := mpcsdk.Open(mpcsdk.Config{TenantID: "cardano-derive-public-neg"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -213,7 +213,7 @@ func TestDerivePublicCardanoDoesNotSilentNotDerivable(t *testing.T) {
 	root, _ := icarus.MasterFromEntropy(ent, nil)
 	xpub, _ := icarus.AccountXPub(root, 0)
 	raw := xpub.Bytes()
-	c, _ := mpcsdk.Open(mpcsdk.Config{TenantID: "p5-3-fork"})
+	c, _ := mpcsdk.Open(mpcsdk.Config{TenantID: "cardano-derive-public-fork"})
 	defer c.Close()
 	got, err := c.DerivePublic(context.Background(), mpcsdk.DerivePublicRequest{
 		ParentPub: raw[:32], ChainCode: raw[32:],
@@ -227,7 +227,7 @@ func TestDerivePublicCardanoDoesNotSilentNotDerivable(t *testing.T) {
 	}
 }
 
-func TestWriteP5_3DerivePublicEvidence(t *testing.T) {
+func TestWriteCardanoDerivePublicEvidence(t *testing.T) {
 	ent, _ := hex.DecodeString(cip0003EntropyHex)
 	root, err := icarus.MasterFromEntropy(ent, nil)
 	if err != nil {
@@ -245,7 +245,7 @@ func TestWriteP5_3DerivePublicEvidence(t *testing.T) {
 	}
 	pubA, ccA, _ := icarusmpc.PublicFromShare(matA.Shares[1])
 
-	c, err := mpcsdk.Open(mpcsdk.Config{TenantID: "p5-3-ev"})
+	c, err := mpcsdk.Open(mpcsdk.Config{TenantID: "cardano-derive-public-ev"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -262,13 +262,13 @@ func TestWriteP5_3DerivePublicEvidence(t *testing.T) {
 			t.Fatal(err)
 		}
 		return map[string]any{
-			"wallet_id":         wallet,
-			"path_kind":         pathKind,
-			"path":              out.Path,
-			"payment_pub_hex":   hex.EncodeToString(out.PublicKey),
+			"wallet_id":          wallet,
+			"path_kind":          pathKind,
+			"path":               out.Path,
+			"payment_pub_hex":    hex.EncodeToString(out.PublicKey),
 			"enterprise_address": out.Address,
-			"network":           "preprod",
-			"profile":           out.Profile,
+			"network":            "preprod",
+			"profile":            out.Profile,
 		}
 	}
 
@@ -289,18 +289,18 @@ func TestWriteP5_3DerivePublicEvidence(t *testing.T) {
 	}
 
 	summary := map[string]any{
-		"schema":  "moatsign.p5_3_derive_public.v1",
-		"package": "P5-3",
-		"engine_id": icarusmpc.EngineID,
-		"api":       "Client.DerivePublic",
+		"schema":      "moatsign.cardano_derive_public.v1",
+		"package":     "cardano-derive-public",
+		"engine_id":   icarusmpc.EngineID,
+		"api":         "Client.DerivePublic",
 		"matrix_axes": "pending_lab",
-		"honesty": "DerivePublic process-state only; NOT matrix pass; NOT threshold sign/broadcast; Path A NOT Yoroi same-addr",
+		"honesty":     "DerivePublic process-state only; NOT matrix pass; NOT threshold sign/broadcast; Path A NOT Yoroi same-addr",
 		"path_b": map[string]any{
 			"wallet_id":         "wallet/path-b",
 			"path_kind":         icarusmpc.PathKindB,
 			"cip0003_0_0_match": b00["enterprise_address"] == cip0003Payment0Addr && b00["payment_pub_hex"] == cip0003Payment0Pub,
 			"addresses":         []any{b00, b10},
-			"golden_ref":        "P5-1 CIP-0003 / P5-2 path B",
+			"golden_ref":        "cardano-icarus-golden CIP-0003 / cardano-ceremony path B",
 		},
 		"path_a": map[string]any{
 			"wallet_id": "wallet/path-a",
@@ -319,7 +319,7 @@ func TestWriteP5_3DerivePublicEvidence(t *testing.T) {
 		t.Fatal("path B golden miss")
 	}
 
-	dir := filepath.Join("testdata", "p5-3-evidence")
+	dir := filepath.Join("testdata", "cardano-derive-public")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}

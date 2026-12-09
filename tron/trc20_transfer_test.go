@@ -43,7 +43,7 @@ func mustBig(s string) *big.Int {
 	return n
 }
 
-func TestP4BTRC20PrepareAssembleVerify(t *testing.T) {
+func TestTronTRC20PrepareAssembleVerify(t *testing.T) {
 	key, err := crypto.GenerateKey()
 	if err != nil {
 		t.Fatal(err)
@@ -91,33 +91,33 @@ func TestP4BTRC20PrepareAssembleVerify(t *testing.T) {
 	}
 
 	if outDir := os.Getenv("MOATSIGN_EVIDENCE_DIR"); outDir != "" {
-		dir := filepath.Join(outDir, "p4-b")
+		dir := filepath.Join(outDir, "tron-trc20")
 		_ = os.MkdirAll(dir, 0o755)
 		body, _ := json.MarshalIndent(map[string]any{
-			"schema":            "moatsign.p4_b_trc20_smoke.v1",
-			"package":           "P4-B",
-			"honesty":           "local/nile-label PlanKindTRC20Transfer; NOT mainnet verified; NOT mainnet funds",
-			"plan_kind":         tron.PlanKindTRC20Transfer,
-			"network_label":     "nile",
-			"selector":          "a9059cbb",
-			"owner":             owner,
-			"contract":          contract,
-			"to":                to,
-			"amount_sun":        "1000000",
-			"fee_limit_sun":     "25000000",
-			"tx_id":             prepared.TxID,
-			"raw_data_hex":      prepared.RawDataHex,
-			"verified":          true,
-			"occupancy_kind":    "tron.account",
-			"left_untouched":    []string{"SPL", "JETTON", "NEP-141", "immutable"},
-			"signing_pub_key":   hex.EncodeToString(crypto.FromECDSAPub(&key.PublicKey)),
-			"assemble_bytes":    len(raw),
+			"schema":          "moatsign.tron_trc20.smoke.v1",
+			"package":         "tron-trc20",
+			"honesty":         "local/nile-label PlanKindTRC20Transfer; NOT mainnet verified; NOT mainnet funds",
+			"plan_kind":       tron.PlanKindTRC20Transfer,
+			"network_label":   "nile",
+			"selector":        "a9059cbb",
+			"owner":           owner,
+			"contract":        contract,
+			"to":              to,
+			"amount_sun":      "1000000",
+			"fee_limit_sun":   "25000000",
+			"tx_id":           prepared.TxID,
+			"raw_data_hex":    prepared.RawDataHex,
+			"verified":        true,
+			"occupancy_kind":  "tron.account",
+			"left_untouched":  []string{"SPL", "JETTON", "NEP-141", "immutable"},
+			"signing_pub_key": hex.EncodeToString(crypto.FromECDSAPub(&key.PublicKey)),
+			"assemble_bytes":  len(raw),
 		}, "", "  ")
 		_ = os.WriteFile(filepath.Join(dir, "trc20-smoke-summary.json"), append(body, '\n'), 0o644)
 	}
 }
 
-func TestP4BTRC20RejectsTamperedCalldataAndFields(t *testing.T) {
+func TestTronTRC20RejectsTamperedCalldataAndFields(t *testing.T) {
 	ownerKey, _ := crypto.GenerateKey()
 	owner := mustAddr(t, ownerKey)
 	contractKey, _ := crypto.GenerateKey()
@@ -183,7 +183,7 @@ func TestP4BTRC20RejectsTamperedCalldataAndFields(t *testing.T) {
 	native := tron.TransferPlan{
 		OwnerAddress: owner, ToAddress: to, AmountSun: "1",
 		ContractAddress: contract,
-		RefBlockBytes: "0001", RefBlockNum: "1", RefBlockHash: "0102030405060708",
+		RefBlockBytes:   "0001", RefBlockNum: "1", RefBlockHash: "0102030405060708",
 		ExpirationMS: "1700000000000",
 	}
 	if _, err := tron.Prepare(native); err == nil {
@@ -193,11 +193,11 @@ func TestP4BTRC20RejectsTamperedCalldataAndFields(t *testing.T) {
 	}
 
 	if outDir := os.Getenv("MOATSIGN_EVIDENCE_DIR"); outDir != "" {
-		dir := filepath.Join(outDir, "p4-b")
+		dir := filepath.Join(outDir, "tron-trc20")
 		_ = os.MkdirAll(dir, 0o755)
 		body, _ := json.MarshalIndent(map[string]any{
-			"schema":  "moatsign.p4_b_trc20_negative.v1",
-			"package": "P4-B",
+			"schema":  "moatsign.tron_trc20.negative.v1",
+			"package": "tron-trc20",
 			"honesty": "Prepare rejects TRC20 field/calldata tamper; local encoding only",
 			"results": results,
 		}, "", "  ")
@@ -205,7 +205,7 @@ func TestP4BTRC20RejectsTamperedCalldataAndFields(t *testing.T) {
 	}
 }
 
-func TestP4BTRC20NotConfusedWithNativeDigest(t *testing.T) {
+func TestTronTRC20NotConfusedWithNativeDigest(t *testing.T) {
 	ownerKey, _ := crypto.GenerateKey()
 	owner := mustAddr(t, ownerKey)
 	contractKey, _ := crypto.GenerateKey()

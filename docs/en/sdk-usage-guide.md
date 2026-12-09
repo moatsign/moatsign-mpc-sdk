@@ -80,7 +80,7 @@ out, err := client.DerivePublic(ctx, mpcsdk.DerivePublicRequest{
 | TRON | `tron` | Supported | Base58 `T…`; native `transfer` + **TRC20** `trc20_transfer` + **energy_delegation** (P0a) + Stake 2.0 four planKinds (P0b); facts via **FACTS-1 Wave A** |
 | XRP | `xrp` | Supported | classic `r…` |
 | Cosmos | `cosmos` | Supported | `cosmos…` bech32 (Celestia needs a separate HRP; see capability docs) |
-| Solana / Sui / Aptos / Movement / Near | same names | **Supported (P3-E2)** | SLIP-0010 hardened path + `Slip10RootShares`; Solana **SPL**: `spl_transfer` (ATAs must already exist) + `spl_withdrawal` / `ata_create` / `ata_close` (P4-SPL-advanced); Near also **NEP-141** `near_ft_transfer_v1` |
+| Solana / Sui / Aptos / Movement / Near | same names | **Supported (P3-E2)** | SLIP-0010 hardened path + `Slip10RootShares`; Solana **SPL**: `spl_transfer` (ATAs must already exist) + `spl_withdrawal` / `ata_create` / `ata_close` (solana-spl-ata); Near also **NEP-141** `near_ft_transfer_v1` |
 | Cardano | `cardano` / `cardano_icarus` | **Supported (P5 closed)** | Account XPub soft-derive CIP-1852 `…/{0\|1}/{i}` → Enterprise; default `preprod`; matrix three-axis pass (`engine=cardano_icarus`) |
 | TON / Stellar / Algorand | same names | **Not supported** | `ErrNotDerivable` (shared_memo, not path HD); TON also **JETTON** `ton_jetton_transfer_v1` |
 
@@ -100,7 +100,7 @@ Unknown profile → `ErrInvalidRequest`; unsupported network label → `ErrInval
 
 Honesty: `engine=cardano_icarus` (≠ go-mpc frost / ≠ P3-E2 SLIP-0010); do not use `local_verify_only` to fake a closed sign axis.
 
-Smoke: `GOWORK=off go test ./cardano/... ./chainplan/ -run 'Cardano|DerivePublicCardano|P5_4'`.
+Smoke: `GOWORK=off go test ./cardano/... ./chainplan/ -run 'Cardano|DerivePublicCardano|CardanoPlan'`.
 
 ### TRON TRC20 (P4-B)
 
@@ -112,7 +112,7 @@ Smoke: `GOWORK=off go test ./cardano/... ./chainplan/ -run 'Cardano|DerivePublic
 | Occupancy | `tron.account` | Same owner as native (+ optional Network); not looser than native |
 | Evidence tier | local / `nile` label | **≠** mainnet funds admission |
 
-Smoke: `GOWORK=off go test ./tron/ ./chainplan/ -run 'P4B|TronTRC20'`.
+Smoke: `GOWORK=off go test ./tron/ ./chainplan/ -run 'TronTRC20'`.
 
 ### TRON energy_delegation (P4-TRON-ops P0a)
 
@@ -125,7 +125,7 @@ Aligns signer `PlanTxTypeEnergyDelegation` / `DelegateResourceContract`. Strictl
 | Occupancy | `tron.account` · identity=`owner#energy_delegation:receiver` (≠ native/TRC20 plain owner) |
 | Facts | **P4-FACTS-1 §1b** · operation=`energy_delegation` · amountSun |
 
-Smoke: `GOWORK=off go test ./tron/ ./chainplan/ -run 'P4TronOpsP0a'`.
+Smoke: `GOWORK=off go test ./tron/ ./chainplan/ -run 'TronEnergyDelegation'`.
 
 ### TRON Stake 2.0 (P4-TRON-ops P0b)
 
@@ -136,7 +136,7 @@ Smoke: `GOWORK=off go test ./tron/ ./chainplan/ -run 'P4TronOpsP0a'`.
 | `unfreeze_balance_v2` | UnfreezeBalanceV2 | `owner#unfreeze_balance_v2` | to empty; amountSun > 0 |
 | `withdraw_expire_unfreeze` | WithdrawExpireUnfreeze | `owner#withdraw_expire_unfreeze` | amountSun **must** be `"0"` (chain decides payout) |
 
-Smoke: `GOWORK=off go test ./tron/ -run 'P4TronOpsP0b|P4TronOpsP0a|P4B'`.
+Smoke: `GOWORK=off go test ./tron/ -run 'TronStakeV2|TronEnergyDelegation|TronTRC20'`.
 
 ### P4-C protocol extensions (SPL / JETTON / NEP-141)
 
@@ -147,7 +147,7 @@ Smoke: `GOWORK=off go test ./tron/ -run 'P4TronOpsP0b|P4TronOpsP0a|P4B'`.
 | NEP-141 | `near.FTTransferPlan` + `schema=near_ft_transfer_v1` | `ft_transfer` + 1 yocto deposit; tx receiver = FT contract | — |
 | NEP-145 storage_deposit | `near.StorageDepositPlan` + `schema=near_storage_deposit_v1` / `planKind=storage_deposit` | FunctionCall `storage_deposit`; **positive** `attached_deposit` yocto (≠ ft forced `"1"`); tx receiver = FT contract | — |
 
-Smoke: `GOWORK=off go test ./solana/ ./ton/ ./near/ -run 'P4C|NearStorageDeposit'`.
+Smoke: `GOWORK=off go test ./solana/ ./ton/ ./near/ -run 'SPLTransfer|JettonTransfer|NEP141Transfer|NearStorageDeposit'`.
 
 ### P4-SPL-advanced (Solana ATA + SPL withdrawal)
 
@@ -161,7 +161,7 @@ Strictly typed apart from `spl_transfer` (PlanKind / schema must not be confused
 
 Occupancy: `solana.account` (not looser than native / `spl_transfer`). Honesty: localnet / local_verify ≠ mainnet funds.
 
-Smoke: `GOWORK=off go test ./solana/ ./chainplan/ -run 'P4SPLAdvanced|P4C'`.
+Smoke: `GOWORK=off go test ./solana/ ./chainplan/ -run 'SPLATA|SPLTransfer'`.
 
 ### Accept-time facts (P4-FACTS-0 + **P4-FACTS-1 Wave A/B** · `transferfacts`)
 

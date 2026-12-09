@@ -10,24 +10,24 @@ import (
 	"github.com/moatsign/moatsign-mpc-sdk/transferfacts"
 )
 
-func facts1Dir(t *testing.T) string {
+func ataTronOpsEvidenceDir(t *testing.T) string {
 	t.Helper()
 	dir := os.Getenv("MOATSIGN_EVIDENCE_DIR")
 	if dir == "" {
 		return t.TempDir()
 	}
-	out := filepath.Join(dir, "p4-facts-1")
+	out := filepath.Join(dir, "transferfacts-extended-ata-tron")
 	_ = os.MkdirAll(out, 0o755)
 	return out
 }
 
-func writeFacts1(t *testing.T, name string, v any) {
+func writeATATronOpsEvidence(t *testing.T, name string, v any) {
 	t.Helper()
 	raw, _ := json.MarshalIndent(v, "", "  ")
-	_ = os.WriteFile(filepath.Join(facts1Dir(t), name), append(raw, '\n'), 0o644)
+	_ = os.WriteFile(filepath.Join(ataTronOpsEvidenceDir(t), name), append(raw, '\n'), 0o644)
 }
 
-func TestP4Facts1_ATACreateClose(t *testing.T) {
+func TestTransferfactsExtendedATACreateClose(t *testing.T) {
 	create, _ := json.Marshal(map[string]any{
 		"planKind": "ata_create", "network": "localnet",
 		"feePayerPubKey": "Fee111", "owner": "Own111", "mint": "Mint11", "ata": "Ata111",
@@ -50,14 +50,14 @@ func TestP4Facts1_ATACreateClose(t *testing.T) {
 	if fz.Operation == transferfacts.OpSPLTransfer {
 		t.Fatal("ata_close must not be spl_transfer")
 	}
-	writeFacts1(t, "facts-solana-ata.json", map[string]any{
-		"schema": "moatsign.p4_facts_1.ata.v1", "package": "P4-FACTS-1",
-		"honesty": "ata_create amount=rentLamports estimate (NOT on-chain rent); ata_close amount=0; NOT mainnet",
+	writeATATronOpsEvidence(t, "facts-solana-ata.json", map[string]any{
+		"schema": "moatsign.transferfacts_extended.ata.v1", "package": "transferfacts-extended",
+		"honesty":    "ata_create amount=rentLamports estimate (NOT on-chain rent); ata_close amount=0; NOT mainnet",
 		"ata_create": fc, "ata_close": fz, "pass": true,
 	})
 }
 
-func TestP4Facts1_ATANegatives(t *testing.T) {
+func TestTransferfactsExtendedATANegatives(t *testing.T) {
 	results := []map[string]any{}
 	// missing rent
 	body, _ := json.Marshal(map[string]any{
@@ -79,12 +79,12 @@ func TestP4Facts1_ATANegatives(t *testing.T) {
 	}
 	results = append(results, map[string]any{"case": "ata_close_fee_ne_owner", "error": err.Error()})
 
-	writeFacts1(t, "facts-ata-negative.json", map[string]any{
-		"schema": "moatsign.p4_facts_1.ata_negative.v1", "results": results, "pass": true,
+	writeATATronOpsEvidence(t, "facts-ata-negative.json", map[string]any{
+		"schema": "moatsign.transferfacts_extended.ata_negative.v1", "results": results, "pass": true,
 	})
 }
 
-func TestP4Facts1_TRONOps(t *testing.T) {
+func TestTransferfactsExtendedTRONOps(t *testing.T) {
 	cases := []struct {
 		kind string
 		body map[string]any
@@ -121,14 +121,14 @@ func TestP4Facts1_TRONOps(t *testing.T) {
 		}
 		out = append(out, map[string]any{"plan_kind": tc.kind, "facts": f})
 	}
-	writeFacts1(t, "facts-tron-ops.json", map[string]any{
-		"schema": "moatsign.p4_facts_1.tron_ops.v1", "package": "P4-FACTS-1",
+	writeATATronOpsEvidence(t, "facts-tron-ops.json", map[string]any{
+		"schema": "moatsign.transferfacts_extended.tron_ops.v1", "package": "transferfacts-extended",
 		"honesty": "TRON ops facts offline; withdraw amount forced 0; NOT mainnet; BandwidthBytes not mirrored",
-		"cases": out, "pass": true,
+		"cases":   out, "pass": true,
 	})
 }
 
-func TestP4Facts1_TRONOpsNegatives(t *testing.T) {
+func TestTransferfactsExtendedTRONOpsNegatives(t *testing.T) {
 	results := []map[string]any{}
 	cases := []struct {
 		name string
@@ -148,12 +148,12 @@ func TestP4Facts1_TRONOpsNegatives(t *testing.T) {
 		}
 		results = append(results, map[string]any{"case": c.name, "error": err.Error()})
 	}
-	writeFacts1(t, "facts-tron-ops-negative.json", map[string]any{
-		"schema": "moatsign.p4_facts_1.tron_ops_negative.v1", "results": results, "pass": true,
+	writeATATronOpsEvidence(t, "facts-tron-ops-negative.json", map[string]any{
+		"schema": "moatsign.transferfacts_extended.tron_ops_negative.v1", "results": results, "pass": true,
 	})
 }
 
-func TestP4Facts1_StorageDepositClosedInvalidIncomplete(t *testing.T) {
+func TestTransferfactsExtendedStorageDepositInvalidIncomplete(t *testing.T) {
 	// NEAR-storage-deposit-v1 closed the family: incomplete bodies → ErrInvalidPlan (not unsupported).
 	for _, body := range []map[string]any{
 		{"planKind": "storage_deposit", "amount": "1"},

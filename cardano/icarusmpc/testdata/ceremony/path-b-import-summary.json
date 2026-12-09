@@ -4,15 +4,15 @@
   "cip0003_0_0_addr": "addr_test1vqv7qlaucathxkwkc503ujw0rv9lfj2rkj96feyst2rs9eqqyas5r",
   "cip0003_0_0_match": true,
   "engine_id": "cardano_icarus",
-  "golden_ref": "P5-1 CIP-0003 path B",
+  "golden_ref": "cardano-icarus-golden CIP-0003 path B",
   "honesty": "Path B trusted-dealer: plaintext Icarus harden to account' then kL mod L split; may align CIP-0003 goldens; destroy plaintext after import; NOT long-term XPrv storage",
   "matrix_axes": "pending_lab",
   "n": 3,
-  "package": "P5-2",
+  "package": "cardano-ceremony",
   "parties_agree_xpub": true,
   "path_kind": "B_trusted_dealer_import",
   "plan_hash_hex": "5244681cd90ffb97f3175175b899c278b0c98173188583ae9efcc46377f07769",
-  "schema": "moatsign.p5_2_path_b.v1",
+  "schema": "moatsign.cardano_ceremony.path_b.v1",
   "share_schema": "cardano_icarus_account_share_v1",
   "soft_derive_smoke": [
     {

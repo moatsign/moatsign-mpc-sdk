@@ -38,7 +38,7 @@ func hubTokenProtocol(code string) string {
 	return "ERC20"
 }
 
-func TestP4EVMAProtocolSmokeHubNames(t *testing.T) {
+func TestEVMProtocolSmokeHubNames(t *testing.T) {
 	nets := loadHubNets(t)
 	key, err := crypto.GenerateKey()
 	if err != nil {
@@ -56,7 +56,7 @@ func TestP4EVMAProtocolSmokeHubNames(t *testing.T) {
 			continue
 		}
 		if _, deep := deepSample[n.Code]; deep {
-			continue // already closed in P2-L2
+			continue // already covered by sender-recovery vectors
 		}
 		// Skip nets with no Hub token protocol (NATIVE-only).
 		switch n.Code {
@@ -102,7 +102,7 @@ func TestP4EVMAProtocolSmokeHubNames(t *testing.T) {
 	}
 
 	if len(smokes) != 45 {
-		t.Fatalf("P4-EVM-A targets want 45, got %d", len(smokes))
+		t.Fatalf("evm-protocol targets want 45, got %d", len(smokes))
 	}
 	// Hub name honesty
 	var sawCAP, sawCRC bool
@@ -128,19 +128,19 @@ func TestP4EVMAProtocolSmokeHubNames(t *testing.T) {
 	}
 
 	if outDir := os.Getenv("MOATSIGN_EVIDENCE_DIR"); outDir != "" {
-		dir := filepath.Join(outDir, "p4-evm-a")
+		dir := filepath.Join(outDir, "evm-protocol")
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			t.Fatal(err)
 		}
 		body, _ := json.MarshalIndent(map[string]any{
-			"schema":             "moatsign.p4_evm_a_protocol_smoke.v1",
-			"package":            "P4-EVM-A",
+			"schema":             "moatsign.evm_protocol.smoke.v1",
+			"package":            "evm-protocol",
 			"honesty":            "local Anvil-equivalent PlanKindERC20Transfer; NOT mainnet verified; CAP20/CRC20 wire=ERC20 transfer ABI",
 			"plan_kind":          evm.PlanKindERC20Transfer,
 			"count":              len(smokes),
 			"signing_pub_key":    hex.EncodeToString(crypto.FromECDSAPub(&key.PublicKey)),
 			"excluded_l3_hold":   []string{"immutable"},
-			"excluded_deep_pass": "P2-L2 deep_sample already protocol=pass",
+			"excluded_deep_pass": "sender-recovery sample already protocol=pass",
 			"left_untouched":     []string{"SPL", "JETTON", "NEP-141", "TRC20"},
 			"smokes":             smokes,
 		}, "", "  ")
@@ -152,7 +152,7 @@ func TestP4EVMAProtocolSmokeHubNames(t *testing.T) {
 	}
 }
 
-func TestP4EVMACalldataTamperNegativeRepresentative(t *testing.T) {
+func TestEVMProtocolCalldataTamperNegativeRepresentative(t *testing.T) {
 	// Representative nets: ERC20 (apechain), CAP20 (chiliz), CRC20 (cronos).
 	reps := []struct {
 		code    string
@@ -193,11 +193,11 @@ func TestP4EVMACalldataTamperNegativeRepresentative(t *testing.T) {
 	}
 
 	if outDir := os.Getenv("MOATSIGN_EVIDENCE_DIR"); outDir != "" {
-		dir := filepath.Join(outDir, "p4-evm-a")
+		dir := filepath.Join(outDir, "evm-protocol")
 		_ = os.MkdirAll(dir, 0o755)
 		body, _ := json.MarshalIndent(map[string]any{
-			"schema":  "moatsign.p4_evm_a_calldata_tamper_negative.v1",
-			"package": "P4-EVM-A",
+			"schema":  "moatsign.evm_protocol.calldata_tamper_negative.v1",
+			"package": "evm-protocol",
 			"honesty": "Prepare must reject calldata tamper; local encoding only",
 			"results": results,
 		}, "", "  ")

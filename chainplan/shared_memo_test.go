@@ -13,12 +13,12 @@ import (
 	sdkton "github.com/moatsign/moatsign-mpc-sdk/ton"
 )
 
-func TestSharedMemoP3OccupancyAndBindNetwork(t *testing.T) {
+func TestSharedMemoOccupancyAndBindNetwork(t *testing.T) {
 	pub, _, _ := ed25519.GenerateKey(nil)
 	tonFrom, _ := sdkton.AddressFromPubKey(pub, sdkton.NetworkGlobalIDTestnet)
 	tonPlan := sdkton.TransferPlan{
 		NetworkGlobalID: sdkton.NetworkGlobalIDTestnet, FromAddress: tonFrom,
-		ToAddress: "0:1111111111111111111111111111111111111111111111111111111111111111",
+		ToAddress:     "0:1111111111111111111111111111111111111111111111111111111111111111",
 		AmountNanoTON: 1, Seqno: 1, ValidUntil: 2_000_000_000, SendMode: sdkton.DefaultSendMode,
 		Comment: "m1", SigningPubKeyHex: hex.EncodeToString(pub),
 	}
@@ -42,7 +42,7 @@ func TestSharedMemoP3OccupancyAndBindNetwork(t *testing.T) {
 	stellarSrc, _ := stellar.AddressFromPubKey(pub)
 	stellarPlan := stellar.TransferPlan{
 		Network: stellar.NetworkTestnet, SourceAccount: stellarSrc,
-		Destination: stellarDst,
+		Destination:   stellarDst,
 		AmountStroops: "1", FeeStroops: "100", Sequence: "1", MaxTime: "2000000000",
 		MemoType: stellar.MemoTypeID, MemoID: "1", SigningPubKeyHex: hex.EncodeToString(pub),
 	}
@@ -70,7 +70,7 @@ func TestSharedMemoP3OccupancyAndBindNetwork(t *testing.T) {
 	algoPlan := algorand.TransferPlan{
 		Network: algorand.NetworkLocal, GenesisID: algorand.GenesisIDTestNet,
 		GenesisHashB64: algorand.GenesisHashTestNetB64, Sender: algoSender,
-		Receiver: algoReceiver,
+		Receiver:    algoReceiver,
 		AmountMicro: "1", FeeMicro: "1000", FirstValid: "1", LastValid: "100",
 		Note: "n1", SigningPubKeyHex: hex.EncodeToString(pub),
 	}

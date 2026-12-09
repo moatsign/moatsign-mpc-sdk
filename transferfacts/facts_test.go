@@ -15,7 +15,7 @@ func evidenceDir(t *testing.T) string {
 	if dir == "" {
 		return t.TempDir()
 	}
-	out := filepath.Join(dir, "p4-facts-0")
+	out := filepath.Join(dir, "transferfacts-core")
 	_ = os.MkdirAll(out, 0o755)
 	return out
 }
@@ -52,21 +52,21 @@ func TestParseEVMNativeAndERC20(t *testing.T) {
 		t.Fatalf("erc20: %+v %v", fe, err)
 	}
 	writeJSON(t, "facts-evm-erc20.json", map[string]any{
-		"schema": "moatsign.p4_facts_0.evm.v1", "package": "P4-FACTS-0",
+		"schema": "moatsign.transferfacts_core.evm.v1", "package": "transferfacts-core",
 		"honesty": "local_verify facts parse; NOT mainnet verified",
-		"native": fn, "erc20": fe, "pass": true,
+		"native":  fn, "erc20": fe, "pass": true,
 	})
 }
 
 func TestParseSolanaWithdrawal(t *testing.T) {
 	body, _ := json.Marshal(map[string]any{
 		"network": "localnet", "planKind": "spl_withdrawal",
-		"feePayerPubKey": "FeePayer1111111111111111111111111111111",
-		"sourceAta": "SrcATA111111111111111111111111111111111",
-		"destinationAta": "DstATA111111111111111111111111111111111",
+		"feePayerPubKey":   "FeePayer1111111111111111111111111111111",
+		"sourceAta":        "SrcATA111111111111111111111111111111111",
+		"destinationAta":   "DstATA111111111111111111111111111111111",
 		"destinationOwner": "Owner111111111111111111111111111111111",
-		"mint": "Mint11111111111111111111111111111111111",
-		"amount": 99, "decimals": 6, "recentBlockhash": "11111111111111111111111111111111",
+		"mint":             "Mint11111111111111111111111111111111111",
+		"amount":           99, "decimals": 6, "recentBlockhash": "11111111111111111111111111111111",
 	})
 	f, err := transferfacts.Parse(body)
 	if err != nil {
@@ -77,20 +77,20 @@ func TestParseSolanaWithdrawal(t *testing.T) {
 	}
 	xfer, _ := json.Marshal(map[string]any{
 		"network": "localnet", "planKind": "spl_transfer",
-		"feePayerPubKey": "FeePayer1111111111111111111111111111111",
-		"sourceAta": "SrcATA111111111111111111111111111111111",
-		"destinationAta": "DstATA111111111111111111111111111111111",
+		"feePayerPubKey":   "FeePayer1111111111111111111111111111111",
+		"sourceAta":        "SrcATA111111111111111111111111111111111",
+		"destinationAta":   "DstATA111111111111111111111111111111111",
 		"destinationOwner": "Owner111111111111111111111111111111111",
-		"mint": "Mint11111111111111111111111111111111111",
-		"amount": 7, "recentBlockhash": "11111111111111111111111111111111",
+		"mint":             "Mint11111111111111111111111111111111111",
+		"amount":           7, "recentBlockhash": "11111111111111111111111111111111",
 	})
 	ft, err := transferfacts.Parse(xfer)
 	if err != nil || ft.Operation != transferfacts.OpSPLTransfer {
 		t.Fatalf("transfer: %+v %v", ft, err)
 	}
 	writeJSON(t, "facts-solana-withdrawal.json", map[string]any{
-		"schema": "moatsign.p4_facts_0.solana.v1", "package": "P4-FACTS-0",
-		"honesty": "local_verify; withdrawal≠spl_transfer; NOT mainnet verified",
+		"schema": "moatsign.transferfacts_core.solana.v1", "package": "transferfacts-core",
+		"honesty":    "local_verify; withdrawal≠spl_transfer; NOT mainnet verified",
 		"withdrawal": f, "spl_transfer": ft, "pass": true,
 	})
 }
@@ -115,9 +115,9 @@ func TestParseTRONTRC20(t *testing.T) {
 		t.Fatalf("native: %+v %v", fn, err)
 	}
 	writeJSON(t, "facts-tron-trc20.json", map[string]any{
-		"schema": "moatsign.p4_facts_0.tron.v1", "package": "P4-FACTS-0",
+		"schema": "moatsign.transferfacts_core.tron.v1", "package": "transferfacts-core",
 		"honesty": "local_verify; NOT mainnet funds",
-		"trc20": f, "native": fn, "pass": true,
+		"trc20":   f, "native": fn, "pass": true,
 	})
 }
 
@@ -143,8 +143,8 @@ func TestParseXRPSharedMemo(t *testing.T) {
 		t.Fatalf("tag 0 omitted: %+v %v", fn, err)
 	}
 	writeJSON(t, "facts-shared-memo.json", map[string]any{
-		"schema": "moatsign.p4_facts_0.shared_memo.v1", "package": "P4-FACTS-0",
-		"honesty": "XRPL DestinationTag as shared_memo fact; NOT mainnet verified",
+		"schema": "moatsign.transferfacts_core.shared_memo.v1", "package": "transferfacts-core",
+		"honesty":  "XRPL DestinationTag as shared_memo fact; NOT mainnet verified",
 		"with_tag": f, "without_tag": fn, "pass": true,
 	})
 }
@@ -174,7 +174,7 @@ func TestParseTamperRejected(t *testing.T) {
 		results = append(results, map[string]any{"case": c.name, "parse_rejected": true, "error": err.Error()})
 	}
 	writeJSON(t, "tamper-rejected.json", map[string]any{
-		"schema": "moatsign.p4_facts_0.tamper.v1", "package": "P4-FACTS-0",
+		"schema": "moatsign.transferfacts_core.tamper.v1", "package": "transferfacts-core",
 		"results": results, "pass": true,
 	})
 }

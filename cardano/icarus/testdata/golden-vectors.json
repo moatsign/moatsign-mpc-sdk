@@ -1,8 +1,8 @@
 {
-  "schema": "moatsign.p5_1_icarus_golden.v1",
-  "package": "P5-1",
+  "schema": "moatsign.cardano_icarus_golden.v1",
+  "package": "cardano-icarus-golden",
   "path_kind": "B_trusted_dealer_plaintext_root",
-  "honesty": "Path B CIP-0003 / trusted-dealer gold only; NOT Path-A DKG; NOT Yoroi claim for DKG; NOT matrix pass; NOT P3-E2 SLIP-0010",
+  "honesty": "Path B CIP-0003 / trusted-dealer gold only; NOT Path-A DKG; NOT Yoroi claim for DKG; NOT matrix pass; not SLIP-0010",
   "source": "CIP-0003 empty passphrase + signer TestIcarusCIP0003MasterAndEnterpriseDerive",
   "bip32_module": "github.com/islishude/bip32/v2@v2.0.0",
   "address_encoding": "cardano_bip32_ed25519_icarus",

@@ -1,9 +1,9 @@
 {
   "detail": "insufficient key shares: got 1, need 2",
   "engine_id": "cardano_icarus",
-  "package": "P5-2",
+  "package": "cardano-ceremony",
   "path_kind_source": "A_dealerless_dkg",
   "rejected": true,
   "sample": "ReconstructSecretKey with 1-of-2 threshold material",
-  "schema": "moatsign.p5_2_below_threshold.v1"
+  "schema": "moatsign.cardano_ceremony.below_threshold.v1"
 }

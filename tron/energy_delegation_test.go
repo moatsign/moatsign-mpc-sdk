@@ -30,7 +30,7 @@ func validEnergyDelegationPlan(owner, to, amount string) tron.TransferPlan {
 	}
 }
 
-func TestP4TronOpsP0aDelegationSmoke(t *testing.T) {
+func TestTronEnergyDelegationSmoke(t *testing.T) {
 	key, err := crypto.GenerateKey()
 	if err != nil {
 		t.Fatal(err)
@@ -98,30 +98,30 @@ func TestP4TronOpsP0aDelegationSmoke(t *testing.T) {
 
 	facts, ferr := transferfacts.Parse(body)
 	if ferr != nil {
-		t.Fatalf("FACTS-1 §1b energy_delegation facts: %v", ferr)
+		t.Fatalf("energy delegation transfer facts: %v", ferr)
 	}
 	if facts.Operation != transferfacts.OpEnergyDelegation || facts.AmountAtomic != plan.AmountSun {
 		t.Fatalf("unexpected facts: %+v", facts)
 	}
 
 	if outDir := os.Getenv("MOATSIGN_EVIDENCE_DIR"); outDir != "" {
-		dir := filepath.Join(outDir, "p4-tron-ops-p0a")
+		dir := filepath.Join(outDir, "tron-energy-delegation")
 		_ = os.MkdirAll(dir, 0o755)
 		summary, _ := json.MarshalIndent(map[string]any{
-			"schema": "moatsign.p4_tron_ops_p0a_smoke.v1", "package": "P4-TRON-ops-P0a",
-			"honesty": "local/nile-label energy_delegation DelegateResource ENERGY lock=false; NOT mainnet verified; NOT enterprise",
-			"plan_kind": tron.PlanKindEnergyDelegation,
-			"schema_02": "energy_delegation",
-			"contract":  "DelegateResourceContract",
-			"resource":  tron.ResourceEnergy,
-			"lock":      false,
+			"schema": "moatsign.tron_energy_delegation.smoke.v1", "package": "tron-energy-delegation",
+			"honesty":        "local/nile-label energy_delegation DelegateResource ENERGY lock=false; NOT mainnet verified; NOT enterprise",
+			"plan_kind":      tron.PlanKindEnergyDelegation,
+			"schema_02":      "energy_delegation",
+			"contract":       "DelegateResourceContract",
+			"resource":       tron.ResourceEnergy,
+			"lock":           false,
 			"budget_cap_sun": tron.EnergyDelegationBudgetCapSun,
 			"amount_sun":     plan.AmountSun,
 			"owner":          owner,
 			"receiver":       to,
 			"occupancy":      occs[0].Identity,
 			"verified":       true,
-			"facts_status":   "P4-FACTS-1 §1b OpEnergyDelegation",
+			"facts_status":   "transferfacts-extended §1b OpEnergyDelegation",
 			"facts":          facts,
 			"distinct_from":  []string{tron.PlanKindNative, tron.PlanKindTRC20Transfer},
 		}, "", "  ")
@@ -129,7 +129,7 @@ func TestP4TronOpsP0aDelegationSmoke(t *testing.T) {
 	}
 }
 
-func TestP4TronOpsP0aDelegationNegatives(t *testing.T) {
+func TestTronEnergyDelegationNegatives(t *testing.T) {
 	ownerKey, _ := crypto.GenerateKey()
 	owner := mustAddr(t, ownerKey)
 	toKey, _ := crypto.GenerateKey()
@@ -220,10 +220,10 @@ func TestP4TronOpsP0aDelegationNegatives(t *testing.T) {
 	}
 
 	if outDir := os.Getenv("MOATSIGN_EVIDENCE_DIR"); outDir != "" {
-		dir := filepath.Join(outDir, "p4-tron-ops-p0a")
+		dir := filepath.Join(outDir, "tron-energy-delegation")
 		_ = os.MkdirAll(dir, 0o755)
 		body, _ := json.MarshalIndent(map[string]any{
-			"schema": "moatsign.p4_tron_ops_p0a_negative.v1", "package": "P4-TRON-ops-P0a",
+			"schema": "moatsign.tron_energy_delegation.negative.v1", "package": "tron-energy-delegation",
 			"honesty": "Prepare rejects budget/resource/lock/kind/contract tamper; local encoding only",
 			"results": results,
 		}, "", "  ")

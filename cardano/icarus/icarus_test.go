@@ -21,21 +21,21 @@ const (
 )
 
 type goldenFile struct {
-	Schema           string         `json:"schema"`
-	Package          string         `json:"package"`
-	PathKind         string         `json:"path_kind"`
-	Honesty          string         `json:"honesty"`
-	Source           string         `json:"source"`
-	Bip32Module      string         `json:"bip32_module"`
-	AddressEncoding  string         `json:"address_encoding"`
-	Network          string         `json:"network"`
-	NetworkID        int            `json:"network_id"`
-	ProtocolMagic    uint64         `json:"protocol_magic"`
-	EntropyHex       string         `json:"entropy_hex"`
-	MasterXPrvHex    string         `json:"master_xprv_hex"`
-	AccountPath      string         `json:"account_path"`
-	AccountXPubHex   string         `json:"account_xpub_hex"`
-	Vectors          []goldenVector `json:"vectors"`
+	Schema          string         `json:"schema"`
+	Package         string         `json:"package"`
+	PathKind        string         `json:"path_kind"`
+	Honesty         string         `json:"honesty"`
+	Source          string         `json:"source"`
+	Bip32Module     string         `json:"bip32_module"`
+	AddressEncoding string         `json:"address_encoding"`
+	Network         string         `json:"network"`
+	NetworkID       int            `json:"network_id"`
+	ProtocolMagic   uint64         `json:"protocol_magic"`
+	EntropyHex      string         `json:"entropy_hex"`
+	MasterXPrvHex   string         `json:"master_xprv_hex"`
+	AccountPath     string         `json:"account_path"`
+	AccountXPubHex  string         `json:"account_xpub_hex"`
+	Vectors         []goldenVector `json:"vectors"`
 }
 
 type goldenVector struct {
@@ -179,10 +179,10 @@ func TestWriteAndLoadGoldenVectors(t *testing.T) {
 		t.Fatal(err)
 	}
 	gf := goldenFile{
-		Schema:          "moatsign.p5_1_icarus_golden.v1",
-		Package:         "P5-1",
+		Schema:          "moatsign.cardano_icarus_golden.v1",
+		Package:         "cardano-icarus-golden",
 		PathKind:        "B_trusted_dealer_plaintext_root",
-		Honesty:         "Path B CIP-0003 / trusted-dealer gold only; NOT Path-A DKG; NOT Yoroi claim for DKG; NOT matrix pass; NOT P3-E2 SLIP-0010",
+		Honesty:         "Path B CIP-0003 / trusted-dealer gold only; NOT Path-A DKG; NOT Yoroi claim for DKG; NOT matrix pass; not SLIP-0010",
 		Source:          "CIP-0003 empty passphrase + signer TestIcarusCIP0003MasterAndEnterpriseDerive",
 		Bip32Module:     "github.com/islishude/bip32/v2@v2.0.0",
 		AddressEncoding: AddressEncoding,

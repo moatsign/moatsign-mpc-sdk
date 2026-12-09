@@ -25,7 +25,7 @@ func baseStakePlan(kind, owner, to, amount string) tron.TransferPlan {
 	}
 }
 
-func TestP4TronOpsP0bAllSmoke(t *testing.T) {
+func TestTronStakeV2AllSmoke(t *testing.T) {
 	ownerKey, err := crypto.GenerateKey()
 	if err != nil {
 		t.Fatal(err)
@@ -54,13 +54,13 @@ func TestP4TronOpsP0bAllSmoke(t *testing.T) {
 			contract: "FreezeBalanceV2Contract", occupancy: owner + "#freeze_balance_v2", wantAmount: "2000000",
 		},
 		{
-			name: "undelegate_resource",
-			plan: baseStakePlan(tron.PlanKindUndelegateResource, owner, to, "3000000"),
+			name:     "undelegate_resource",
+			plan:     baseStakePlan(tron.PlanKindUndelegateResource, owner, to, "3000000"),
 			contract: "UnDelegateResourceContract", occupancy: owner + "#undelegate_resource:" + to, wantAmount: "3000000",
 		},
 		{
-			name: "unfreeze_balance_v2",
-			plan: baseStakePlan(tron.PlanKindUnfreezeBalanceV2, owner, "", "4000000"),
+			name:     "unfreeze_balance_v2",
+			plan:     baseStakePlan(tron.PlanKindUnfreezeBalanceV2, owner, "", "4000000"),
 			contract: "UnfreezeBalanceV2Contract", occupancy: owner + "#unfreeze_balance_v2", wantAmount: "4000000",
 		},
 		{
@@ -113,7 +113,7 @@ func TestP4TronOpsP0bAllSmoke(t *testing.T) {
 			}
 			facts, ferr := transferfacts.Parse(body)
 			if ferr != nil {
-				t.Fatalf("FACTS-1 §1b facts for %s: %v", tc.name, ferr)
+				t.Fatalf("stake v2 transfer facts for %s: %v", tc.name, ferr)
 			}
 			smoke = append(smoke, map[string]any{
 				"plan_kind": tc.plan.PlanKind, "contract": tc.contract,
@@ -141,20 +141,20 @@ func TestP4TronOpsP0bAllSmoke(t *testing.T) {
 	}
 
 	if outDir := os.Getenv("MOATSIGN_EVIDENCE_DIR"); outDir != "" {
-		dir := filepath.Join(outDir, "p4-tron-ops-p0b")
+		dir := filepath.Join(outDir, "tron-stake-v2")
 		_ = os.MkdirAll(dir, 0o755)
 		body, _ := json.MarshalIndent(map[string]any{
-			"schema": "moatsign.p4_tron_ops_p0b_smoke.v1", "package": "P4-TRON-ops-P0b",
+			"schema": "moatsign.tron_stake_v2.smoke.v1", "package": "tron-stake-v2",
 			"honesty": "local/nile-label Stake 2.0 four planKinds; ENERGY only; NOT mainnet; NOT enterprise",
-			"cases": smoke, "pass": true,
-			"facts_status": "P4-FACTS-1 §1b ops supported",
+			"cases":   smoke, "pass": true,
+			"facts_status":  "transferfacts-extended §1b ops supported",
 			"distinct_from": []string{tron.PlanKindNative, tron.PlanKindTRC20Transfer, tron.PlanKindEnergyDelegation},
 		}, "", "  ")
 		_ = os.WriteFile(filepath.Join(dir, "stake-smoke-summary.json"), append(body, '\n'), 0o644)
 	}
 }
 
-func TestP4TronOpsP0bNegatives(t *testing.T) {
+func TestTronStakeV2Negatives(t *testing.T) {
 	ownerKey, _ := crypto.GenerateKey()
 	owner := mustAddr(t, ownerKey)
 	toKey, _ := crypto.GenerateKey()
@@ -267,10 +267,10 @@ func TestP4TronOpsP0bNegatives(t *testing.T) {
 	results = append(results, map[string]any{"case": "undelegate_vs_delegation_digest", "digests_differ": true})
 
 	if outDir := os.Getenv("MOATSIGN_EVIDENCE_DIR"); outDir != "" {
-		dir := filepath.Join(outDir, "p4-tron-ops-p0b")
+		dir := filepath.Join(outDir, "tron-stake-v2")
 		_ = os.MkdirAll(dir, 0o755)
 		body, _ := json.MarshalIndent(map[string]any{
-			"schema": "moatsign.p4_tron_ops_p0b_negative.v1", "package": "P4-TRON-ops-P0b",
+			"schema": "moatsign.tron_stake_v2.negative.v1", "package": "tron-stake-v2",
 			"honesty": "Prepare/Recognize reject tamper; digests distinct from transfer/delegation",
 			"results": results,
 		}, "", "  ")
@@ -278,8 +278,8 @@ func TestP4TronOpsP0bNegatives(t *testing.T) {
 	}
 }
 
-func TestP4TronOpsP0bFactsSupported(t *testing.T) {
-	// Minimal valid FACTS-1 bodies (amounts/receivers match ops semantics).
+func TestTronStakeV2FactsSupported(t *testing.T) {
+	// Minimal valid stake-v2 fact bodies (amounts/receivers match ops semantics).
 	cases := []struct {
 		body map[string]any
 		op   string

@@ -9,7 +9,7 @@
     "path": "m/1852'/1815'/0'/0'/0",
     "rejected": true
   },
-  "package": "P5-3",
+  "package": "cardano-derive-public",
   "path_a": {
     "addresses": [
       {
@@ -57,9 +57,9 @@
       }
     ],
     "cip0003_0_0_match": true,
-    "golden_ref": "P5-1 CIP-0003 / P5-2 path B",
+    "golden_ref": "cardano-icarus-golden CIP-0003 / cardano-ceremony path B",
     "path_kind": "B_trusted_dealer_import",
     "wallet_id": "wallet/path-b"
   },
-  "schema": "moatsign.p5_3_derive_public.v1"
+  "schema": "moatsign.cardano_derive_public.v1"
 }

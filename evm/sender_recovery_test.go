@@ -78,7 +78,7 @@ var tokenProtocolByCode = map[string]string{
 	"cronos": "CRC20",
 }
 
-func TestP2L2SenderRecoveryVectorsAllEligibleNets(t *testing.T) {
+func TestSenderRecoveryVectorsAllEligibleNets(t *testing.T) {
 	nets := loadHubNets(t)
 	key, err := crypto.GenerateKey()
 	if err != nil {
@@ -194,22 +194,22 @@ func TestP2L2SenderRecoveryVectorsAllEligibleNets(t *testing.T) {
 	if deepN != 15 {
 		t.Fatalf("deep vectors=%d want 15", deepN)
 	}
-	t.Logf("p2-l2 vectors deep=%d anvil_equiv=%d", deepN, anvilN)
+	t.Logf("sender-recovery vectors deep=%d anvil_equiv=%d", deepN, anvilN)
 
 	if outDir := os.Getenv("MOATSIGN_EVIDENCE_DIR"); outDir != "" {
-		dir := filepath.Join(outDir, "p2-l2")
+		dir := filepath.Join(outDir, "sender-recovery")
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			t.Fatal(err)
 		}
 		body, _ := json.MarshalIndent(map[string]any{
-			"schema":             "moatsign.evm_sender_recovery_vectors.v1",
-			"honesty":            "local Anvil-equivalent EIP-1559 + token transfer encoding; NOT mainnet verified",
-			"count":              len(vectors),
-			"deep_sample_count":  deepN,
-			"anvil_equiv_count":  anvilN,
-			"excluded_l3_hold":   []string{"immutable"},
-			"signing_pub_key":    hex.EncodeToString(crypto.FromECDSAPub(&key.PublicKey)),
-			"vectors":            vectors,
+			"schema":            "moatsign.evm_sender_recovery_vectors.v1",
+			"honesty":           "local Anvil-equivalent EIP-1559 + token transfer encoding; NOT mainnet verified",
+			"count":             len(vectors),
+			"deep_sample_count": deepN,
+			"anvil_equiv_count": anvilN,
+			"excluded_l3_hold":  []string{"immutable"},
+			"signing_pub_key":   hex.EncodeToString(crypto.FromECDSAPub(&key.PublicKey)),
+			"vectors":           vectors,
 		}, "", "  ")
 		path := filepath.Join(dir, "sender-recovery-vectors.json")
 		if err := os.WriteFile(path, append(body, '\n'), 0o644); err != nil {
