@@ -29,17 +29,22 @@ const (
 // SPLWithdrawalPlan freezes CreateIdempotent + Token TransferChecked in one message
 // (schema solana_spl_withdrawal_v1). Destination ATA need not exist on-chain;
 // it must still equal the derived ATA for DestinationOwner+Mint.
+//
+// CuLimit / CuPriceMicroLamports are required for platform wire parity
+// (SetComputeUnitLimit + SetComputeUnitPrice precede create+transfer).
 type SPLWithdrawalPlan struct {
-	Network          string `json:"network,omitempty"`
-	PlanKind         string `json:"planKind"`
-	RecentBlockhash  string `json:"recentBlockhash"`
-	FeePayerPubKey   string `json:"feePayerPubKey"`
-	SourceATA        string `json:"sourceAta"`
-	DestinationATA   string `json:"destinationAta"`
-	DestinationOwner string `json:"destinationOwner"`
-	Mint             string `json:"mint"`
-	Amount           uint64 `json:"amount"`
-	Decimals         uint8  `json:"decimals"`
+	Network              string `json:"network,omitempty"`
+	PlanKind             string `json:"planKind"`
+	RecentBlockhash      string `json:"recentBlockhash"`
+	FeePayerPubKey       string `json:"feePayerPubKey"`
+	SourceATA            string `json:"sourceAta"`
+	DestinationATA       string `json:"destinationAta"`
+	DestinationOwner     string `json:"destinationOwner"`
+	Mint                 string `json:"mint"`
+	Amount               uint64 `json:"amount"`
+	Decimals             uint8  `json:"decimals"`
+	CuLimit              uint64 `json:"cuLimit,omitempty"`
+	CuPriceMicroLamports uint64 `json:"cuPriceMicroLamports,omitempty"`
 }
 
 // PreparedSPLWithdrawal is Prepare result for SPL withdrawal.
@@ -106,9 +111,10 @@ type PreparedATAClose struct {
 
 // --- SPL withdrawal ---
 
-// PrepareSPLWithdrawal builds CreateIdempotent + TransferChecked message.
+// PrepareSPLWithdrawal builds the platform-aligned CreateIdempotent + TransferChecked
+// message (with compute-budget ixs). Destination ATA need not exist on-chain.
 func PrepareSPLWithdrawal(plan SPLWithdrawalPlan) (PreparedSPLWithdrawal, error) {
-	tx, msgBytes, feePayer, err := buildSPLWithdrawal(plan)
+	msgBytes, feePayer, ixCount, err := buildSPLWithdrawal(plan)
 	if err != nil {
 		return PreparedSPLWithdrawal{}, err
 	}
@@ -127,7 +133,7 @@ func PrepareSPLWithdrawal(plan SPLWithdrawalPlan) (PreparedSPLWithdrawal, error)
 		Mint:             strings.TrimSpace(plan.Mint),
 		Amount:           plan.Amount,
 		Decimals:         plan.Decimals,
-		InstructionCount: len(tx.Message.Instructions),
+		InstructionCount: ixCount,
 	}, nil
 }
 
@@ -147,17 +153,19 @@ func AssembleSPLWithdrawal(plan SPLWithdrawalPlan, signatures []Signature) ([]by
 	if len(sig) != ed25519.SignatureSize {
 		return nil, fmt.Errorf("solana spl_withdrawal: signature len %d", len(sig))
 	}
-	tx, msgBytes, feePayer, err := buildSPLWithdrawal(plan)
+	msgBytes, feePayer, _, err := buildSPLWithdrawal(plan)
 	if err != nil {
 		return nil, err
 	}
 	if !ed25519.Verify(feePayer[:], msgBytes, sig) {
 		return nil, errors.New("solana spl_withdrawal: ed25519 verify failed for fee payer")
 	}
-	var sigArr solana.Signature
-	copy(sigArr[:], sig)
-	tx.Signatures = []solana.Signature{sigArr}
-	return tx.MarshalBinary()
+	// Single-sig legacy wire: compact-u16(1) + sig + message.
+	out := make([]byte, 0, 1+ed25519.SignatureSize+len(msgBytes))
+	out = append(out, 1)
+	out = append(out, sig...)
+	out = append(out, msgBytes...)
+	return out, nil
 }
 
 // VerifySignedSPLWithdrawal checks signature and frozen withdrawal plan fields.
@@ -169,25 +177,19 @@ func VerifySignedSPLWithdrawal(rawTx []byte, plan SPLWithdrawalPlan) error {
 	if err != nil {
 		return err
 	}
-	tx, err := solana.TransactionFromBytes(rawTx)
-	if err != nil {
-		return fmt.Errorf("solana spl_withdrawal: decode tx: %w", err)
+	msg := prepared.Inputs[0].Payload
+	const messageOffset = 1 + ed25519.SignatureSize
+	if len(rawTx) != messageOffset+len(msg) || rawTx[0] != 1 {
+		return errors.New("solana spl_withdrawal: wire length or signature count mismatch")
 	}
-	if len(tx.Signatures) != 1 {
-		return fmt.Errorf("solana spl_withdrawal: signature count %d, want 1", len(tx.Signatures))
-	}
-	msgBytes, err := tx.Message.MarshalBinary()
-	if err != nil {
-		return fmt.Errorf("solana spl_withdrawal: marshal message: %w", err)
-	}
-	if string(msgBytes) != string(prepared.Inputs[0].Payload) {
+	if string(rawTx[messageOffset:]) != string(msg) {
 		return errors.New("solana spl_withdrawal: message bytes diverge from Prepare")
 	}
-	feePayer := tx.Message.AccountKeys[0]
-	if feePayer.String() != prepared.FeePayer {
-		return fmt.Errorf("solana spl_withdrawal: fee payer %s, want %s", feePayer, prepared.FeePayer)
+	feePayer, err := solana.PublicKeyFromBase58(prepared.FeePayer)
+	if err != nil {
+		return fmt.Errorf("solana spl_withdrawal: fee payer: %w", err)
 	}
-	if !ed25519.Verify(feePayer[:], msgBytes, tx.Signatures[0][:]) {
+	if !ed25519.Verify(feePayer[:], msg, rawTx[1:messageOffset]) {
 		return errors.New("solana spl_withdrawal: signature rejected")
 	}
 	if prepared.InstructionCount < 2 {
@@ -238,9 +240,17 @@ func validateSPLWithdrawalPlan(plan SPLWithdrawalPlan) error {
 	return nil
 }
 
-func buildSPLWithdrawal(plan SPLWithdrawalPlan) (*solana.Transaction, []byte, solana.PublicKey, error) {
+// buildSPLWithdrawal encodes the platform TypedSPLWithdrawalPlanV1 legacy message:
+// keys[fee, source, dest, destOwner, mint, system, token, ata, computeBudget],
+// readonlyUnsigned=6, CU limit+price, CreateIdempotent, TransferChecked.
+func buildSPLWithdrawal(plan SPLWithdrawalPlan) ([]byte, solana.PublicKey, int, error) {
 	if err := validateSPLWithdrawalPlan(plan); err != nil {
-		return nil, nil, solana.PublicKey{}, err
+		return nil, solana.PublicKey{}, 0, err
+	}
+	cuLimit := plan.CuLimit
+	cuPrice := plan.CuPriceMicroLamports
+	if cuLimit == 0 {
+		cuLimit = 200000
 	}
 	feePayer, _ := solana.PublicKeyFromBase58(strings.TrimSpace(plan.FeePayerPubKey))
 	source, _ := solana.PublicKeyFromBase58(strings.TrimSpace(plan.SourceATA))
@@ -248,22 +258,71 @@ func buildSPLWithdrawal(plan SPLWithdrawalPlan) (*solana.Transaction, []byte, so
 	destOwner, _ := solana.PublicKeyFromBase58(strings.TrimSpace(plan.DestinationOwner))
 	mint, _ := solana.PublicKeyFromBase58(strings.TrimSpace(plan.Mint))
 	blockhash, _ := solana.HashFromBase58(strings.TrimSpace(plan.RecentBlockhash))
+	systemProg := solana.SystemProgramID
+	tokenProg := solana.TokenProgramID
+	ataProg := solana.SPLAssociatedTokenAccountProgramID
+	budgetProg := solana.MustPublicKeyFromBase58("ComputeBudget111111111111111111111111111111")
 
-	createIx := associatedtokenaccount.NewCreateIdempotentInstruction(feePayer, destOwner, mint).Build()
-	xferIx := token.NewTransferCheckedInstruction(plan.Amount, plan.Decimals, source, mint, dest, feePayer, nil).Build()
-	tx, err := solana.NewTransaction(
-		[]solana.Instruction{createIx, xferIx},
-		blockhash,
-		solana.TransactionPayer(feePayer),
-	)
-	if err != nil {
-		return nil, nil, solana.PublicKey{}, fmt.Errorf("solana spl_withdrawal: new tx: %w", err)
+	keys := []solana.PublicKey{feePayer, source, dest, destOwner, mint, systemProg, tokenProg, ataProg, budgetProg}
+	seen := map[solana.PublicKey]bool{}
+	for i, k := range keys {
+		if seen[k] {
+			return nil, solana.PublicKey{}, 0, fmt.Errorf("solana spl_withdrawal: repeated account at index %d", i)
+		}
+		seen[k] = true
 	}
-	msgBytes, err := tx.Message.MarshalBinary()
-	if err != nil {
-		return nil, nil, solana.PublicKey{}, fmt.Errorf("solana spl_withdrawal: marshal message: %w", err)
+
+	type ix struct {
+		programIndex uint8
+		accounts     []byte
+		data         []byte
 	}
-	return tx, msgBytes, feePayer, nil
+	amountLE := make([]byte, 8)
+	for i := 0; i < 8; i++ {
+		amountLE[i] = byte(plan.Amount >> (8 * i))
+	}
+	cuLimitLE := make([]byte, 4)
+	for i := 0; i < 4; i++ {
+		cuLimitLE[i] = byte(cuLimit >> (8 * i))
+	}
+	cuPriceLE := make([]byte, 8)
+	for i := 0; i < 8; i++ {
+		cuPriceLE[i] = byte(cuPrice >> (8 * i))
+	}
+	instructions := []ix{
+		{programIndex: 8, data: append([]byte{2}, cuLimitLE...)},
+		{programIndex: 8, data: append([]byte{3}, cuPriceLE...)},
+		{programIndex: 7, accounts: []byte{0, 2, 3, 4, 5, 6}, data: []byte{1}}, // CreateIdempotent
+		{programIndex: 6, accounts: []byte{1, 4, 2, 0}, data: append(append([]byte{12}, amountLE...), plan.Decimals)},
+	}
+
+	// Legacy message header: 1 required sig, 0 readonly signed, 6 readonly unsigned.
+	out := []byte{1, 0, 6}
+	out = appendCompactU16(out, len(keys))
+	for _, k := range keys {
+		out = append(out, k[:]...)
+	}
+	out = append(out, blockhash[:]...)
+	out = appendCompactU16(out, len(instructions))
+	for _, i := range instructions {
+		out = append(out, i.programIndex)
+		out = appendCompactU16(out, len(i.accounts))
+		out = append(out, i.accounts...)
+		out = appendCompactU16(out, len(i.data))
+		out = append(out, i.data...)
+	}
+	return out, feePayer, len(instructions), nil
+}
+
+func appendCompactU16(dst []byte, n int) []byte {
+	for {
+		b := byte(n & 0x7f)
+		n >>= 7
+		if n == 0 {
+			return append(dst, b)
+		}
+		dst = append(dst, b|0x80)
+	}
 }
 
 // --- ATA create ---
